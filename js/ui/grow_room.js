@@ -6,6 +6,8 @@
 (function (PE) {
   // Job 19C: the soft light round every pot (warm white-lime) and how strong it is on a planted pot.
   const POT_LIGHT = 0xf2ffc4, POT_LIGHT_ALPHA = 0.2;
+  // Job 37: the most screen pixels one pixel of a bench picture may cover before it looks blurry.
+  const SHARP = 2.6;
   // Job 21: how much brighter the grow room is drawn, and the warm light on the floor under each station (on, and off).
   const ROOM_BRIGHT = 1.14, POOL_COLOUR = 0xffd896, POOL_ON = 0.42, POOL_OFF = 0.22;
   const { WORLD } = PE.Layout;
@@ -70,14 +72,18 @@
       // Any touch, anywhere, skips a harvest animation.
       const skip = () => this.finishHarvestAnims();
       window.addEventListener('pointerdown', skip, true);
+      // Job 39: the room tone (the fan and the lights' hum), very quiet, only while a grow room is showing.
+      PE.Sound.setGrowRoom(true);
+      this.events.on('wake', () => PE.Sound.setGrowRoom(true));
       this.events.once('shutdown', () => {
+        PE.Sound.setGrowRoom(false);
         window.removeEventListener('pointerdown', skip, true);
         this.unsub();
         this.stationViews.forEach((v) => { v.gone = true; });
         PE.EdgeArrows.clear();
         for (const k of this.textures.getTextureKeys()) if (k.startsWith('buds-')) this.textures.remove(k);
       });
-      this.events.on('sleep', () => PE.EdgeArrows.clear());
+      this.events.on('sleep', () => { PE.EdgeArrows.clear(); PE.Sound.setGrowRoom(false); });
 
       this.makeRoomTextures();
       // Job 21: a brighter room. The whole room's picture is lifted a little (on phones with the graphics-card mode),
@@ -219,7 +225,16 @@
       const fitRoom = Math.min(W / w, H / h);
       const fitSetup = W / (box.halfW * 2 + 24);
       // cover: as close as needed for the room picture to fill the whole screen, with no dark bands (job 17).
-      return { min: Math.min(fitRoom, fitSetup) * 0.96, fitSetup, cover: Math.max(W / w, H / h), max: 1.7 * dpr };
+      // Job 37: never so close that the bench pictures go blurry. Aaron's first benches are small pictures (about 480
+      // pixels across, shown 1,250 wide), so the camera stops where one of their pixels covers SHARP screen pixels.
+      let artScale = 0;
+      for (let si = 0; si < this.stationCount(); si++) {
+        const st = this.stationData(si);
+        if (st) artScale = Math.max(artScale, Layout.model(PE.Data, st.model, this.faceOf(si)).frame.s);
+      }
+      const sharp = artScale ? SHARP / artScale : Infinity;
+      const max = Math.max(Math.min(1.7 * dpr, sharp), fitSetup, Math.max(W / w, H / h));
+      return { min: Math.min(fitRoom, fitSetup) * 0.96, fitSetup, cover: Math.max(W / w, H / h), max };
     }
 
     // Default: as close as the pots you own allow, so early plants aren't tiny and are easy to tap.
@@ -499,6 +514,16 @@
       const m = this.stationData(si).model;
       const at = Layout.potAt(PE.Data, m, pi, this.faceOf(si));
       return this.worldToPage(pos.x + at.x, pos.y + at.y - 30 * at.k);
+    }
+    // Job 37: the box round a pot as it's drawn (its rim to the tray's lip, its width), in page points. The guide's
+    // highlight wraps this, so it sits round the pot itself.
+    potPageBox(si, pi) {
+      const pos = this.room.stations[si];
+      const st = this.stationData(si);
+      const spot = Layout.potSpot(PE.Data, st.model, pi, st.levels.pots, this.faceOf(si));
+      const a = this.worldToPage(pos.x + spot.x - spot.w / 2, pos.y + spot.top);
+      const b = this.worldToPage(pos.x + spot.x + spot.w / 2, pos.y + spot.front);
+      return { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
     }
     // Which way a station faces (job 19): 'front', or 'left' / 'right' where its room spot says so (only models with a
     // side view of the bench can; the rest face the front).
@@ -885,7 +910,7 @@
             }
           } else if (now < p.readyMs) {
             const t = this.g.grow.potProgress(p, now);
-            const by = y + spot.bottom + 8;
+            const by = y + spot.front + 8;
             B.fillStyle(0x000000, 0.6).fillRect(x - 46, by, 92, 12);
             B.fillStyle(0xc6ff3d, 1).fillRect(x - 45, by + 1, 90 * t, 10);
           }
@@ -953,7 +978,7 @@
         view.parts.forEach(set);
         view.texts.forEach(set);
         set(view.pool);
-        view.pots.forEach((pv) => [pv.tray, pv.back, pv.shadow, pv.light, pv.img, pv.logo, pv.logoBg, pv.fx, pv.glow, pv.halo].forEach((o) => { if (o) o.setVisible(on && !(o === pv.logo && !pv.logoShown)); }));
+        view.pots.forEach((pv) => [pv.tray, pv.lip, pv.back, pv.shadow, pv.light, pv.img, pv.logo, pv.logoBg, pv.fx, pv.glow, pv.halo].forEach((o) => { if (o) o.setVisible(on && !(o === pv.logo && !pv.logoShown)); }));
       }
     }
 
@@ -992,7 +1017,7 @@
         v.texts.forEach((t) => t.destroy());
         if (v.pool) v.pool.destroy();
         v.pots.forEach((pv) => {
-          [pv.seedIcon, pv.img, pv.logo, pv.logoBg, pv.fx, pv.tray, pv.back, pv.shadow, pv.light, pv.glow, pv.halo].forEach((o) => { if (o) o.destroy(); });
+          [pv.seedIcon, pv.img, pv.logo, pv.logoBg, pv.fx, pv.tray, pv.lip, pv.back, pv.shadow, pv.light, pv.glow, pv.halo].forEach((o) => { if (o) o.destroy(); });
           if (this.potLights) this.potLights.delete(pv);
           if (this.exoticHalos) this.exoticHalos.delete(pv);
           if (pv.tween) pv.tween.stop();
@@ -1004,7 +1029,10 @@
       const m = st.model, L = st.levels;
       const face = this.faceOf(si);
       const ids = [Layout.model(PE.Data, m, face).frameId, Layout.piece(PE.Data, m, 'LGT', L.lights, face).id, `M${m}-BADGE`, `M${m}-BASE`, `M${m}-TRAY`, `M${m}-LGT-${L.lights}`, `M${m}-SPR-${L.sprinkler}`, `M${m}-FX-${L.sprinkler}`, `M${m}-CMP-${L.computer}`, `M${m}-POT-${L.pots}`];
-      if (PE.Data.hydroArt[`M${m}-PUMP`]) ids.push(`M${m}-PUMP`);   // job 25: the pump's own picture, once it's drawn
+      if (PE.Data.hydroArt[`M${m}-PUMP`]) ids.push(`M${m}-PUMP`);
+      // Job 37: the tray's front lips, drawn over the pots so they stand down in their holes.
+      const Mf = Layout.model(PE.Data, m, face);
+      if (Mf.holes) ids.push(`${Mf.frameId}-LIP`);   // job 25: the pump's own picture, once it's drawn
       PE.UI.loadHydro(this, ids, () => { if (!v.gone) { this.drawStation(v, si, st, pos); this.lastRefresh = 0; } });
       return v;
     }
@@ -1048,6 +1076,8 @@
           y += h;
         }
       } else this.part(v, M.frameId, pos.x, pos.y + F.y, F.w, F.bottom - F.y, back, 0.5, 0);
+      // Job 34: a tight contact shadow along the bench's feet (its picture's bottom), under the bench.
+      v.parts.push(PE.Ground.shadow(this, 'bench', pos.x + F.x + F.w / 2, pos.y + F.bottom - 6, F.w, back - 1));
 
       // The model's emblem on the front of the bench (a bench seen from the side has no front to put it on).
       if (M.badge) {
@@ -1102,17 +1132,27 @@
         pv.light = this.add.image(x, pos.y + (spot.top + spot.bottom) / 2, 'pot-halo').setDepth(depth - 3).setBlendMode(Phaser.BlendModes.ADD)
           .setDisplaySize(spot.w * 1.75, spot.h * 1.75).setTint(POT_LIGHT).setAlpha(POT_LIGHT_ALPHA);
         (this.potLights = this.potLights || new Set()).add(pv);
-        pv.tray = this.part(v, `M${m}-TRAY`, x, pos.y + spot.bottom + 8 * spot.k, tray.w * spot.k, tray.h * spot.k, depth - 2, 0.5, 1);
-        v.parts.pop();
-        pv.shadow = this.add.image(x, pos.y + spot.bottom - 2 * spot.k, 'pot-halo').setDepth(depth - 1).setTint(0x000000).setAlpha(0.55)
-          .setDisplaySize(spot.w * 1.15, spot.w * 0.34);
-        pv.back = this.part(v, potId, x, pos.y + spot.top, spot.w, spot.h, depth, 0.5, 0);
-        v.parts.pop();
+        if (spot.hole) {
+          // Job 37: the pot stands down in its hole. The tray's front lip (a strip of the game's copy of the bench picture,
+          // with the hole's inside cut out) is drawn over the pot's lower part, so it looks sunk in. No separate tray
+          // under it any more: the bench's own hole is the tray.
+          pv.back = this.part(v, potId, x, pos.y + spot.top, spot.w, spot.h, depth, 0.5, 0);
+          v.parts.pop();
+          pv.lip = this.lipPiece(M, spot.hole, pos, depth + 2);
+        } else {
+          pv.tray = this.part(v, `M${m}-TRAY`, x, pos.y + spot.bottom + 8 * spot.k, tray.w * spot.k, tray.h * spot.k, depth - 2, 0.5, 1);
+          v.parts.pop();
+          pv.shadow = this.add.image(x, pos.y + spot.bottom - 2 * spot.k, 'pot-halo').setDepth(depth - 1).setTint(0x000000).setAlpha(0.55)
+            .setDisplaySize(spot.w * 1.15, spot.w * 0.34);
+          pv.back = this.part(v, potId, x, pos.y + spot.top, spot.w, spot.h, depth, 0.5, 0);
+          v.parts.pop();
+        }
       });
 
       // The computer, on its stand at the side.
       const base = Layout.piece(D, m, 'BASE'), cmp = Layout.piece(D, m, 'CMP', L.computer);
       const cx = pos.x + M.computer.x, cy = pos.y + M.computer.y;
+      v.parts.push(PE.Ground.shadow(this, 'stand', cx, cy, base.w, pos.y + 209));
       this.part(v, `M${m}-BASE`, cx, cy, base.w, base.h, pos.y + 210, 0.5, 1);
       this.part(v, `M${m}-CMP-${L.computer}`, cx, cy - base.h * 0.86, cmp.w, cmp.h, pos.y + 211, 0.5, 1);
       // The water pump and its tank, on the other side (job 18, js/ui/grow_hands.js).
@@ -1139,6 +1179,18 @@
       // Pots drew before the art arrived: their plants get put in again now.
       v.pots.forEach((pv) => { pv.key = undefined; });
       if (this.showAnchorMarks) this.markAnchors(v, st, pos);
+    }
+
+    // Job 37: one hole's front lip, cut (as a frame of the texture, nothing is changed) from the bench's LIP copy.
+    lipPiece(M, hole, pos, depth) {
+      const key = 'hy-' + M.frameId + '-LIP';
+      if (!this.textures.exists(key)) return null;
+      const tex = this.textures.get(key);
+      const [lx, ly, lw, lh] = hole.lip.src;
+      const name = `lip${lx},${ly}`;
+      if (!tex.has(name)) tex.add(name, 0, lx, ly, lw, lh);
+      return this.add.image(pos.x + hole.lip.x, pos.y + hole.lip.y, key, name).setOrigin(0.5, 0).setDisplaySize(hole.lip.w, hole.lip.h + 0.5)
+        .setFlipX(!!M.flip).setDepth(depth);
     }
 
     // The debug overlay for tools/hydro_preview.js: a cross on every attachment point.
@@ -1203,8 +1255,9 @@
       // The strain's neon logo on the front of the pot, on its dark backing.
       if (!pv.logo || pv.logoFor !== p.s) {
         if (pv.logo) { pv.logo.destroy(); pv.logoBg.destroy(); }
-        const size = spot.w * 0.56;
-        const ly = pos.y + spot.rim + (spot.bottom - spot.rim) * 0.5 + 4;
+        // In the pot's visible front, between its rim and the tray's lip (job 37).
+        const size = Math.min(spot.w * 0.56, (spot.front - spot.rim) * 0.86);
+        const ly = pos.y + spot.rim + (spot.front - spot.rim) * 0.5 + 2;
         pv.logoBg = this.add.rectangle(x, ly, size + 6, size * 0.92, 0x05050a, 0.92).setDepth(depth + 3);
         pv.logo = this.add.image(x, ly, '__WHITE').setVisible(false).setDepth(depth + 4);
         pv.logoFor = p.s;
@@ -1239,7 +1292,7 @@
         this.trimAtRim(pv, spot, pos);
         pv.img.setAlpha(1);
         pv.img.setVisible(v.shown !== false);
-        if (wilted) { this.showWilted(pv, p, f); return; }
+        if (wilted) { if (had && !/\|true$/.test(had) && v.shown !== false && PE.Sound) PE.Sound.play('wilt'); this.showWilted(pv, p, f); return; }
         pv.img.clearTint();
         pv.img.setRotation(0);
         if (!this.testOverride) this.updateHalo(pv, p, stage, x, pos, spot, depth, v);

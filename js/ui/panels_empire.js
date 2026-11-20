@@ -300,7 +300,7 @@
       },
       rush(i) {
         const r = g().business.speedUpLine(params().fid, Number(i));
-        if (!r.ok) toast(r.why === 'gems' ? 'Not enough Rainbow Gems. It\'ll finish by itself soon.' : 'Already done');
+        if (!r.ok) { if (r.why === 'gems') PE.Dom.noGems('Not enough Rainbow Gems'); else toast('Already done'); }
         else PE.App.saveGame();
       },
       claim(i) {

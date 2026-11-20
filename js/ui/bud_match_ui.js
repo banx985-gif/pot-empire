@@ -168,6 +168,7 @@
           if (A) A.style.transform = `translate(${bx}px, ${by}px)`;
           if (B) B.style.transform = `translate(${ax}px, ${ay}px)`;
           if (s.type === 'back') { A && A.classList.add('nope'); B && B.classList.add('nope'); if (PE.Sound) PE.Sound.play('error'); }
+          else if (PE.Sound) PE.Sound.play('matchSwap');   // job 39
           await wait(SWAP_MS + 20);
           if (s.type === 'back') { if (A) { A.style.transform = `translate(${ax}px, ${ay}px)`; A.classList.remove('nope'); } if (B) { B.style.transform = `translate(${bx}px, ${by}px)`; B.classList.remove('nope'); } await wait(SWAP_MS); }
           else { const t = prev[s.a]; prev = prev.slice(); prev[s.a] = prev[s.b]; prev[s.b] = t; }
@@ -175,7 +176,8 @@
           // The swapped board, before this wave: pop what's gone.
           for (const n of s.cells) { const t = prev[n]; const el = t && UI.els.get(t.id); if (el && !(s.snap[n] && s.snap[n].id === t.id)) el.classList.add('pop'); }
           if (s.chain >= 2 || s.why.length) UI.burst(s);
-          if (PE.Sound) PE.Sound.play(s.why.length ? 'rare' : s.chain >= 2 ? 'collect' : 'harvest');
+          // Job 39: a pop for each match, a little higher each chain step; a big combo has its own sound.
+          if (PE.Sound) { if (s.why.length || s.chain >= 3) PE.Sound.play('matchCombo'); PE.Sound.play('matchPop', { rate: Math.min(1.5, 0.92 + 0.08 * (s.chain || 1) + Math.random() * 0.06) }); }
           await wait(POP_MS);
           UI.place(s.snap.map((t) => t), true);
           prev = s.snap;

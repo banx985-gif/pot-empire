@@ -38,7 +38,9 @@
       state.time.lastActiveMs = now;
       if (awaySeconds < B.offline.minAwaySeconds) return null;
 
-      const cap = capSeconds();
+      // Job 38: extra hours bought for this one time away (never the permanent cap) are used up now.
+      const extraHours = g.gemSinks ? g.gemSinks.takeOfflineHours() : 0;
+      const cap = capSeconds() + extraHours * 3600;
       const creditedSeconds = Math.min(awaySeconds, cap);
       const limit = from + creditedSeconds * 1000;
       const report = {

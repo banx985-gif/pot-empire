@@ -67,6 +67,8 @@
       this.unsub = this.g.on((type, e) => this.onGameEvent(type, e));
       this.sig = null;
       this.ready = true;
+      // Job 40: the first time a shop opens, the first-customer video (once Aaron has made it; until then nothing).
+      if (this.retail && PE.Opener && !this.calm()) PE.Opener.firstShop();
       this.refresh();
       if (!this.calm()) this.cameras.main.fadeIn(170, 20, 10, 36);
       this.events.once('shutdown', () => { this.ready = false; this.unsub(); this.helperLife = null; this.managerActor = null; PE.BizHands.closeShelf(); this.dropG = null; this.dropAt = undefined; });
@@ -152,13 +154,14 @@
         PE.UI.loadIcons(this, missing, () => { if (v.look === look && this.ready) { v.look = null; this.refresh(); } });
         if (!this.textures.exists('ui-' + f.id)) { this.drawStandIn(v, slot, i); return; }
       }
-      G.fillStyle(0x000000, 0.28).fillEllipse(x, y + 160, 400, 64);
       const art = PE.Data.itemArt[f.id] || [500, 640];
       const H = BizRoom.FURNITURE_H, k = H / art[1], W = art[0] * k;
+      // Job 34: a tight contact shadow hugging the shelf's or machine's base (it was a wide pale oval floating under it).
+      const shadow = PE.Ground.shadow(this, this.retail ? 'shelf' : 'machine', x, y + 175, W, y - 0.5);
       const top = y + 175 - H;
       const im = this.add.image(x, y + 175, 'ui-' + f.id).setOrigin(0.5, 1).setScale(k).setDepth(y);
       if (f.idle) im.setTint(0x9a9aa8);
-      v.parts.push(im);
+      v.parts.push(im, shadow);   // (the shelf or machine first: other code looks for it there)
       const rows = BizRoom.SHELF_ROWS[f.id];
       if (!rows || !items) return;
       const [main, small] = items;
@@ -282,7 +285,9 @@
       if (this.calm()) return;
       const R = this.room;
       const door = R ? R.door : { x: this.w / 2, y: this.h - 40 };
-      const counter = R && R.counter ? { x: R.counter.x, y: R.counter.y + 70 } : { x: this.w / 2, y: WALL + 150 };
+      // Job 34: they pay standing on the floor IN FRONT of the counter (data/ground.js), never on it or behind it.
+      const serve = PE.Ground.serveSpot(R);
+      const counter = serve || (R && R.counter ? { x: R.counter.x, y: R.counter.y + 70 } : { x: this.w / 2, y: WALL + 150 });
       this.customerPool = BizRoom.customers();
       if (!this.customerPool.length) this.customerPool = ['WLK-06', 'WLK-04'];
       this.customerTurn = Math.floor(Math.random() * this.customerPool.length);
@@ -348,6 +353,7 @@
           w.left -= dt;
           if (w.left <= 0 && stocked && this.retail) {
             A.moveTo(w.door.x, w.door.y);
+            if (PE.Sound) PE.Sound.play('door');   // job 39: the shop door bell as they come in
             const shelf = this.browseSpot();
             w.state = 'in';
             w.way = this.wayTo(w.door, shelf || w.counter);
@@ -398,6 +404,8 @@
           (this.customerLog = this.customerLog || []).push({ id: A.id, reach: w.reached, happy: w.happySet });
           if (this.managerActor) this.giveProduct();
           this.payName(A);
+          // Job 39: bag and coins as they pay; a VIP's big sale rings the till.
+          if (PE.Sound) PE.Sound.play(/^VIP-/.test(A.id) ? 'saleBig' : 'sale');
           // No happy reaction drawn yet: a happy little hop (with the full-body picture, if they have one).
           if (!A.hasFrames || !happy || happy.set === 'FULL') this.tweens.add({ targets: A.image, y: A.image.y - A.height * 0.1, yoyo: true, repeat: 1, duration: 170, ease: 'Sine.easeOut' });
         } else if (w.state === 'happy' && w.left <= 0) {
@@ -448,6 +456,28 @@
       const stocked = this.g.business.slots(this.fid).filter((s) => s.sku);
       PE.Anim.handOver(this, this.managerActor, sku || (stocked.length ? stocked[Math.floor(Math.random() * stocked.length)].sku : null));
     }
+    // Job 34: every footprint nobody may walk into, in world units { l, t, r, b }: each shelf or machine standing here
+    // (and the spots still to fill), and the furniture painted into the room picture.
+    footBlocks() {
+      const F = PE.Layout.FURNITURE;
+      const spots = this.room.spots.slice(0, Math.max(this.open, this.g.business.slots(this.fid).length));
+      return spots.map((q) => ({ l: q.x - F.halfW - 10, r: q.x + F.halfW + 10, t: q.y - 80, b: q.y + F.down + 10 })).concat(PE.Ground.roomBlocks(this.room));
+    }
+    // The manager serves from the floor just beside the counter's end (they can't stand behind it: the counter is part of
+    // the room's picture), or in the factory near the back wall.
+    managerSpot() {
+      const R = this.room;
+      if (!R) return { x: this.w / 2 - 240, y: WALL + 96 };
+      const serve = PE.Ground.serveSpot(R);
+      if (serve) {
+        const box = PE.Ground.roomBlocks(R).find((b) => serve.x > b.l && serve.x < b.r) || { r: serve.x + 260, b: serve.y };
+        const W = this.walkWorld;
+        for (const x of [box.r + 90, box.r + 180, box.l - 90, serve.x + 320]) if (!W || W.isOpen(x, serve.y)) return { x, y: serve.y };
+        return { x: serve.x + 320, y: serve.y };
+      }
+      if (R.counter) return { x: R.counter.x + 300, y: R.counter.y + 40 };
+      return { x: this.w / 2, y: Math.min(...R.floor.map((q) => q[1])) + 120 };
+    }
     // Two helpers wander the open floor, round the shelves and machines.
     buildLife() {
       const opts = { height: PE.Anim.PERSON_H.shop, speed: 120, near: 520, textScale: () => PE.App.dpr / this.cameras.main.zoom };
@@ -455,7 +485,9 @@
       if (this.room) {
         const F = PE.Layout.FURNITURE;
         const spots = this.room.spots.slice(0, Math.max(this.open, this.g.business.slots(this.fid).length));
-        const blocked = (x, y) => spots.some((q) => x > q.x - F.halfW - 50 && x < q.x + F.halfW + 50 && y > q.y - 120 && y < q.y + F.down + 50);
+        // Job 34: and off everything painted into the room picture: the counter, the sofa corner, tables and boxes.
+        this.blocks = this.footBlocks();
+        const blocked = (x, y) => PE.Ground.inBox(this.blocks, x, y, 40);
         world = PE.RoomArt.floorWorld(this.room, blocked, { ...opts, step: 60 });
         this.walkWorld = world;
       }
@@ -470,7 +502,7 @@
       const manager = this.g.collections.managersAt(this.fid)[0];
       if (manager && PE.App.state.settings.helpers) {
         // The manager serves from beside the counter (or, in the factory, near the back wall).
-        const at = this.room && this.room.counter ? { x: this.room.counter.x + 300, y: this.room.counter.y + 40 } : this.room ? { x: this.w / 2, y: Math.min(...this.room.floor.map((q) => q[1])) + 120 } : { x: this.w / 2 - 240, y: WALL + 96 };
+        const at = this.managerSpot();
         this.managerActor = new PE.Anim.Actor(this, manager, { x: at.x, y: at.y, height: PE.Anim.PERSON_H.shop });
         this.managerId = manager;
       }

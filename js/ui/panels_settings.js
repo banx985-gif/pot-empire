@@ -63,10 +63,11 @@
         <h4>${PE.Dom.icon('SYS-02', 20)} How to play</h4>
         <button class="btn wide go" data-act="replayGuide">${PE.Dom.icon('SYS-02', 22)}Replay tutorial</button>
         <button class="btn wide plain" data-act="replayIntro">Replay intro</button>
+        <button class="btn wide plain" data-act="watchIntro">Watch intro video</button>
         ${PE.HelperArt.says(PE.Data.helperSprites.screens.howToPlay, PE.Data.helperSprites.words.howToPlay, 'Leafy')}
         <button class="btn wide plain" data-act="help">${PE.Dom.icon('SYS-02', 22)}Help: how each place works</button>
         <p class="muted" data-act="version">Build ${esc(build)} · Balance table v${g().B.tableVersion} (provisional) · Save version ${PE.SaveSchema.CURRENT_VERSION}</p>
-        <p class="muted">Music and ambience by TomMusic. Sound effects from ESM's Vibrant Game.</p>
+        <p class="muted">Music and most sound effects by Aaron. A few sound effects from ESM's Vibrant Game; a spare music loop by TomMusic.</p>
         <h4>Problems?</h4>
         <p class="muted">The game keeps a small diary of what it did and any errors, on this phone only. Nothing is sent anywhere unless you send it.</p>
         <button class="btn wide plain" data-act="report">Send a problem report (the diary)</button>
@@ -75,7 +76,7 @@
         <h4>About</h4>
         <p class="muted"><b>18+ only.</b> A fictional game for adults. Nothing here is real advice or a real product, and nothing in it can be bought or sold for real.</p>
         <p class="muted"><b>Privacy:</b> the game keeps your progress on this phone only. It has no account, sends nothing about you anywhere and has no tracking. Purchases (if switched on) go through Google Play.</p>
-        <p class="muted"><b>Credits:</b> made by Banx Games. Art by Aaron. Music and ambience by TomMusic. Sound effects from ESM's Vibrant Game.</p>`;
+        <p class="muted"><b>Credits:</b> made by Banx Games. Art, music and most sound effects by Aaron. A few sound effects from ESM's Vibrant Game; a spare music loop by TomMusic.</p>`;
     },
     actions: {
       eventDay() { g().eventHub.setDay((g().eventHub.eventDay() + 1) % 7); PE.App.saveGame(); },
@@ -91,6 +92,7 @@
       restorePurchases() { PE.Store.restore(); },
       replayList() { PE.App.router.go('helperReplay', {}); },
       replayIntro() { PE.Intro.show(true); },
+      watchIntro() { PE.Opener.replay(); },   // job 40: Aaron's opener video again (changes nothing saved)
       replayGuide() {
         g().tutorial.replay();
         PE.App.saveGame();

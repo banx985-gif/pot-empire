@@ -93,7 +93,7 @@
         rule('#hud .cash .ico', 'flex: none; margin-right: 3px;');
         rule('#hud #cash-num', 'min-width: 0; overflow: hidden; text-overflow: ellipsis;');
       }
-      if (has('PRICE-03')) rule('#hud .gems', `display: flex; align-items: center; box-sizing: border-box; height: 34px; padding: 0 12px 1px 7px; color: #3d1466; font-size: 15px; font-weight: 900; border: 1px solid transparent; ${Plates.slice('PRICE-03')} ${Plates.widths('PRICE-03', 34)}`);
+      if (has('PRICE-03')) rule('#hud .gems, #panel .hdr-gems .gems, #modal .card-gems .gems', `display: flex; align-items: center; box-sizing: border-box; height: 34px; padding: 0 12px 1px 7px; color: #3d1466; font-size: 15px; font-weight: 900; border: 1px solid transparent; ${Plates.slice('PRICE-03')} ${Plates.widths('PRICE-03', 34)}`);
       if (has('PRICE-05') || has('PRICE-03')) rule('.hud-top', 'gap: 6px;');
       if (has('PRICE-04')) rule('#ui .cur-plate', `display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 32px; padding: 0 14px 1px; vertical-align: middle; color: #2b1600; font-weight: 900; border: 1px solid transparent; ${Plates.slice('PRICE-04')} ${Plates.widths('PRICE-04', 32)}`);
       if (has('PRICE-02')) rule('#ui .bigcash', `width: fit-content; margin: 8px auto !important; padding: 6px 40px 9px; color: #3a1d00; border: 1px solid transparent; ${Plates.slice('PRICE-02')} ${Plates.widths('PRICE-02', 62)}`);

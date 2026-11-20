@@ -246,6 +246,8 @@
     else if (left > 0 && left < drive) { d = (left / drive) * t.total; dir = -1; }
     t.away = d === null;
     if (t.away) { t.sprite.setVisible(false); return; }
+    // Job 39: a delivery van pulling in, if you can see it.
+    if (dir === -1 && d < 40 && !t.arrived) { t.arrived = true; if (t.actor.onScreen() && PE.Sound) PE.Sound.play('van'); }
     const p = along(t.pts, t.seg, d);
     const len = Math.hypot(p.dx, p.dy) || 1;
     t.actor.moveTo(p.x + (p.dy / len) * 9 * dir, p.y - (p.dx / len) * 9 * dir);
@@ -254,6 +256,16 @@
     // Fades away at the far end of the district, and back in from there.
     t.sprite.setAlpha(Math.min(1, (t.total - d) / 60));
     if (t.actor.cur || (!t.actor.hasFrames && t.actor.stillK)) t.sprite.setVisible(true);
+  };
+  proto.murmur = function murmur() {
+    const mid = this.cameras.main.midPoint;
+    let near = Infinity;
+    for (const fid of this.def.facilities) {
+      if (!this.g.facilities.isOwned(fid) || this.g.facilities.row(fid).mode !== 'Retail') continue;
+      const s = this.layout.spots[fid];
+      near = Math.min(near, Math.hypot(s.x - mid.x, s.y - mid.y));
+    }
+    PE.Sound.setShopsNear(near === Infinity ? 0 : Math.max(0, Math.min(1, 1 - (near - 120) / 480)));
   };
   proto.buildVans = function buildVans() {
     const L = this.layout;
@@ -640,6 +652,8 @@
     if (L.leaving) this.stepBalloon(L.leaving, time, dt);
     PE.Anim.stepAll(this, dt);
     if (L.helperLife) L.helperLife.update(dt);
+    // Job 39: customers murmuring, louder the nearer the camera is to one of your shops.
+    if ((L.murmurAt = (L.murmurAt || 0) + dt) > 0.5) { L.murmurAt = 0; this.murmur(); }
     this.stepQueues(dt);
     if (this.calmNow) return;
     L.t += dt;
@@ -681,7 +695,7 @@
       w.d += w.dir * w.speed * dt;
       if (w.entering) {
         // Fades out at the shop door, and the next customer comes along the street.
-        if (w.d > w.total) w.d = 0;
+        if (w.d > w.total) { w.d = 0; if (w.actor && w.actor.onScreen() && PE.Sound) PE.Sound.play('door'); }
         w.sprite.setAlpha(Math.min(1, (w.total - w.d) / 24, w.d / 24));
       } else {
         if (w.d > w.total) { w.d = w.total; w.dir = -1; }
@@ -776,7 +790,7 @@
   // floats off up and away. Terpz is one person: while he's walking about (job 32) the balloon waits, and the other way round.
   const BALLOON_H = 190, LIFT = 300;
   proto.spawnBalloon = function spawnBalloon(x, y, vx, seconds) {
-    const actor = new PE.Anim.Actor(this, 'VEH-06', { x, y: y + LIFT, height: BALLOON_H, depth: 80000 });
+    const actor = new PE.Anim.Actor(this, 'VEH-06', { x, y: y + LIFT, height: BALLOON_H, depth: 80000, shadow: false });
     const shadow = this.add.ellipse(x, y + LIFT, 90, 26, 0x000000, 0.28).setDepth(y + LIFT - 1);
     const f = { actor, sprite: actor.image, shadow, x, y, vx, left: seconds, phase: 'inflate', t: 0, lift: LIFT };
     this.life.gift = f;

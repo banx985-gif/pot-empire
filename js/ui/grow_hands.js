@@ -37,6 +37,8 @@
       const h = base.h * 0.86 + TANK.h + 30;
       this.part(v, `M${st.model}-PUMP`, x, y, (aw / ah) * h, h, pos.y + 210, 0.5, 1);
     } else this.part(v, `M${st.model}-BASE`, x, y, base.w, base.h, pos.y + 210, 0.5, 1);
+    // Job 34: a contact shadow under the pump's stand.
+    v.parts.push(PE.Ground.shadow(this, 'stand', x, y, base.w, pos.y + 209));
     const g = this.add.graphics().setDepth(pos.y + 211).setPosition(x, top);
     v.parts.push(g);
     const btn = this.add.container(x, top - TANK.h - 64).setDepth(pos.y + 340).setVisible(false);

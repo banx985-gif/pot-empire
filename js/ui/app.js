@@ -170,6 +170,9 @@
       }
     }
     router.onChange((route) => {
+      setTimeout(() => PE.Dom.unparkModal(), 0);   // job 36: a pop-up put aside for the gem shop comes back
+      // Job 35: the music for where you are: the title screen, the Event Hub (and Bud Match), or the playlist.
+      if (PE.Music) { PE.Music.setMood(route.name === 'title' ? 'title' : route.name === 'eventHub' || route.name === 'budMatch' ? 'event' : 'play'); }
       if (isPanel(route.name)) {
         PE.Dom.showPanel(route);
         // Nothing can be seen behind a full-screen menu, so stop drawing the room: saves battery.
@@ -256,6 +259,8 @@
       Object.entries(PE.Screens).forEach(([key, screen]) => game.scene.add(key, screen, false));
       router.go('title');
       if (PE.Loading) PE.Loading.done();
+      // Job 40: the opener video, once, on the very first launch (before the guide).
+      if (PE.Opener) PE.Opener.firstLaunch();
       PE.Offline.showIfPending();
       saves.save(app.state);
     });
@@ -269,6 +274,7 @@
       if (type === 'renovated') (app.renovating = app.renovating || {})[e.fid] = Date.now() + PE.App.RENOVATION_SIGN_MS;
       if (type === 'levelUp') {
         PE.Dom.toast(`Level ${e.level}!${e.rewards.length ? ' ' + e.rewards[0] : ''}`, 'big', 'RWD-06');
+        if (PE.MoneyUI) PE.MoneyUI.levelUp(e);   // job 38: double its cash with an optional ad
       } else if (type === 'celebrate') {
         PE.Celebrate.add(e);
       } else if (type === 'chestOpened') {
@@ -290,9 +296,13 @@
     // ---- Heartbeat: rules tick, top bar, saving --------------------------------------------------------
     let dirty = false;
     let lastSave = Date.now();
+    // Job 38: this opening of the game is one session (pop-up offers count them), and every 15 seconds one may be due.
+    if (PE.Offers) PE.Offers.start();
+    let offerAt = Date.now();
     setInterval(() => {
       g.tick();
       PE.Hud.refresh();
+      if (PE.Offers && Date.now() - offerAt > 15000) { offerAt = Date.now(); PE.Offers.check(); }
       if (dirty && Date.now() - lastSave > 5000 || Date.now() - lastSave > 30000) {
         saves.save(app.state);
         lastSave = Date.now();

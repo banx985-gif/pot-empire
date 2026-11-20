@@ -20,7 +20,13 @@
   const uiRect = () => $('ui').getBoundingClientRect();
   const around = (x, y, w, h) => { const u = uiRect(); return { x: x - w / 2 - u.left, y: y - h / 2 - u.top, w, h }; };
   const relative = (b) => { if (!b) return null; const u = uiRect(); return { ...b, x: b.x - u.left, y: b.y - u.top }; };
-  const potBox = (si, pi) => { const s = garage(); if (!s || pi < 0) return null; s.showStation(si); s.showPot(si, pi); const p = s.potPagePoint(si, pi); return around(p.x, p.y - 20, 96, 110); };
+  // Job 37: wraps the pot as it's drawn (with a little room round it), not a fixed square near the hole.
+  const potBox = (si, pi) => {
+    const s = garage(); if (!s || pi < 0) return null; s.showStation(si); s.showPot(si, pi);
+    const b = s.potPageBox(si, pi);
+    const w = Math.max(64, b.w * 1.18), h = Math.max(64, b.h * 1.3);
+    return around(b.x + b.w / 2, b.y + b.h / 2, w, h);
+  };
   const ripePot = () => {
     const s = garage();
     if (!s) return null;

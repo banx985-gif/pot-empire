@@ -69,13 +69,14 @@
     result(title, html) { PE.Dom.modal({ title, html, buttons: [{ label: 'OK', style: 'go' }] }); },
 
     // ---- The pretend ad: a short countdown card. Closing early gives nothing. ----
-    watchAd(kind, after) {
+    // ctx: what it acts on, for doubling a chest or a level-up (job 38).
+    watchAd(kind, after, ctx) {
       const game = g();
       const nothing = (why) => { if (after) after({ ok: false, why }); };
-      if (!game.ads.canOffer(kind)) { toast(game.ads.left(kind) <= 0 ? 'No more of those today' : 'Nothing for that to do right now'); nothing('limit'); return; }
+      if (!game.ads.canOffer(kind, ctx)) { toast(game.ads.left(kind) <= 0 ? 'No more of those today' : 'Nothing for that to do right now'); nothing('limit'); return; }
       const adId = `${kind}:${Date.now().toString(36)}:${Math.floor(Math.random() * 1e6)}`;
       const pay = () => {
-        const r = game.ads.reward(kind, adId);
+        const r = game.ads.reward(kind, adId, ctx);
         PE.App.saveGame();
         if (r.ok) toast(r.text);
         if (after) after(r);
@@ -84,7 +85,7 @@
       if (!Store.adsOn()) { toast('Ads are switched off in this build'); nothing('off'); return; }
       let left = PE.Data.shop.pretendAdSeconds;
       const card = () => `<div class="pretend-ad"><b>PRETEND AD</b><p>A real ad would play here.</p><p class="big">${left}</p></div>`;
-      PE.Dom.modal({ title: 'Optional ad', html: card(), cls: 'adcard', buttons: [{ label: 'Close (no reward)', style: 'plain', onTap: () => { clearInterval(timer); nothing('closed'); } }] });
+      PE.Dom.modal({ title: 'Optional ad', html: card(), cls: 'adcard', noGems: true, buttons: [{ label: 'Close (no reward)', style: 'plain', onTap: () => { clearInterval(timer); nothing('closed'); } }] });
       const timer = setInterval(() => {
         left -= 1;
         const box = document.querySelector('#modal .pretend-ad .big');
@@ -118,7 +119,9 @@
         const owned = P.owns(p.id);
         const right = owned ? (p.kind === 'pass' ? `<span class="tag go">Active</span>` : '<span class="tag go">Owned</span>')
           : `<button class="btn small ${pay ? 'buy' : 'cant'}" data-act="buy:${p.id}" ${pay ? '' : 'aria-disabled="true"'}>A$${P.priceAud(p.id).toFixed(2)}</button>`;
-        return `<div class="item"><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.text)}</small>${p.kind === 'pass' && owned ? `<small>Ends ${new Date(P.passEndsMs()).toLocaleDateString()}</small>` : ''}</div>${right}</div>`;
+        // Job 36: the gems at the top land here, on the first gem pack.
+        const anchor = p.id === 'gems_small' ? ' id="gem-packs"' : '';
+        return `<div class="item"${anchor}><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.text)}</small>${p.kind === 'pass' && owned ? `<small>Ends ${new Date(P.passEndsMs()).toLocaleDateString()}</small>` : ''}</div>${right}</div>`;
       }).join('');
       const itemRow = (it) => {
         const owned = !it.repeat && P.itemOwned(it.id);
@@ -144,7 +147,7 @@
       restore() { Store.restore(); },
       item(id) {
         const r = g().purchases.buyItem(id);
-        if (r.ok) toast(r.text); else toast(r.why === 'gems' ? 'Not enough Rainbow Gems' : r.why === 'tickets' ? 'Not enough Festival Tickets' : 'Already owned');
+        if (r.ok) toast(r.text); else if (r.why === 'gems') PE.Dom.noGems(); else toast(r.why === 'tickets' ? 'Not enough Festival Tickets' : 'Already owned');
         PE.App.saveGame();
       },
       theme(id) {

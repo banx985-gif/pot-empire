@@ -26,15 +26,18 @@
       return Math.round(B.chests.collectionTokensBase + B.chests.collectionTokensPerLevel * level);
     }
 
+    let levelCash = 0, levelChest = false;   // job 38: what the last level paid in cash (an ad may double it)
     function grantLevel(level) {
       const row = ladder.get(level);
       const unlocked = [];
+      levelCash = 0; levelChest = false;
       g.once(`level:${level}`, () => {
         state.player.talentPoints += B.player.talentPointsPerLevel;
         if (row) {
           if (row.kind === 'cashChest') {
             const cash = chestCash(level), tokens = chestTokens(level);
             g.earn('cash', cash, 'chest');
+            levelCash = cash; levelChest = true;
             g.earn('collectionTokens', tokens, 'chest');
             unlocked.push(`Chest: $${Money.format(cash)} and ${tokens} Collection Tokens`);
             if (level >= B.chests.researchTokensFromLevel) {
@@ -55,6 +58,7 @@
           const m = B.player.rankMilestones.find((x) => level % x.every === 0);
           if (m) {
             g.earn('cash', chestCash(level) * m.cashLevels, 'rank');
+            levelCash = chestCash(level) * m.cashLevels;
             if (m.gems) g.earn('rainbowGems', m.gems, 'rank');
             g.earn('researchTokens', m.researchTokens, 'rank');
             unlocked.push(`Rank ${level} milestone reward`);
@@ -87,7 +91,7 @@
           state.player.level += 1;
           gained = true;
           const rewards = grantLevel(state.player.level);
-          g.emit('levelUp', { level: state.player.level, rewards, text: (ladder.get(state.player.level) || {}).text });
+          g.emit('levelUp', { level: state.player.level, rewards, text: (ladder.get(state.player.level) || {}).text, cash: Math.round(levelCash), chest: levelChest });
         }
         state.player.xp = xp.toString();
         if (gained) g.effects.invalidate();

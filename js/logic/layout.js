@@ -25,7 +25,9 @@
     badgeWidth: 150,
     rimAt: 0.2,            // how far down the pot picture its rim line is
     potBaseForFx: 20,      // the quality effects' base line, below the rim
-    potSink: 22,           // a pot's bottom sits this far below the middle of its hole
+    potSink: 22,           // a pot's bottom sits this far below the middle of its hole (a bench with no measured holes)
+    potInHole: 0.98,       // job 37: a pot picture's width for its hole's width (its rim is about 84% of the picture)
+    potHidden: 0.4,        // job 37: how much of a pot's height is sunk below its hole's front edge, behind the tray's lip
     labelBelow: 60,        // the name sign under the bench
     fxHeadroom: 16,        // sparkles / rainbow reaching above a plant
     gapX: 220,             // clear floor between neighbouring whole setups: wide, as Aaron asked
@@ -70,10 +72,25 @@
     if (S && face === 'front') out = straightFront(data, m, S.front);
     else if (S) out = straightSide(data, m, S, face);
     else out = angled(data, m);
+    out.holes = holesOf(data, out);
     out.data = data;
     out.face = face;
     memo[key] = out;
     return out;
+  }
+  // Job 37: each pot hole measured on the bench picture (data/pot_holes.js, tools/measure_pot_holes.js), in world units
+  // from the middle hole, in the same order as slots: its middle, size, front edge, and the front-lip box drawn over a pot.
+  function holesOf(data, M) {
+    const P = (data.potHoles || {})[M.frameId];
+    if (!P || !M.px || P.holes.length !== M.slots.length) return null;
+    const { hx, hy, s, mirror } = M.px;
+    return P.holes.map((h) => {
+      const [lx, ly, lw, lh] = h.lip;
+      return {
+        x: (h.x - hx) * s * mirror, y: (h.y - hy) * s, w: h.w * s, h: h.h * s, front: (h.y + h.h / 2 - hy) * s,
+        lip: { src: [lx, ly, lw, lh], x: (lx + lw / 2 - hx) * s * mirror, y: (ly - hy) * s, w: lw * s, h: lh * s },
+      };
+    });
   }
   // The frame in three slices: the band with only the posts in it stretches, so the rail is railHeight above the
   // middle hole and clears the tallest plant.
@@ -103,6 +120,7 @@
       hang: { x: (a.hangX - hx) * s, y: -WORLD.railHeight },
       badge: { x: (a.badge[0] - hx) * s, y: (a.badge[1] - hy) * s },
       computer: a.computer,
+      px: { hx, hy, s, mirror: 1 },
     };
   }
   // A redrawn bench facing the screen: the 7 holes in one straight row, shown as wide as the old bench was.
@@ -122,6 +140,7 @@
       // The computer stands at the bench's end, its feet level with the bench's.
       computer: { x: a.computer.x, y: Math.round(frame.bottom) },
       holeW: (F.hw.reduce((t, w) => t + w, 0) / 7) * s,
+      px: { hx, hy, s, mirror: 1 },
     };
   }
   // A redrawn bench turned sideways: the holes run away from you, the far ones smaller. 'right' uses the bench seen
@@ -147,6 +166,7 @@
       badge: null,
       computer: { x: frame.w / 2 + 150, y: Math.round((near[1] - hy) * s + 40) },
       holeW: front.holeW,
+      px: { hx, hy, s, mirror },
     };
   }
   // Where a pot stands, from the station's middle hole: { x, y, k }.
@@ -184,6 +204,16 @@
   // Where a pot's parts go, from the station's middle hole. k: smaller for the far holes of a sideways setup.
   function potSpot(data, m, potIndex, potLevel, face) {
     const at = potAt(data, m, potIndex, face);
+    const Mf = model(data, m, face);
+    const hole = Mf.holes && Mf.holes[Mf.order[potIndex]];
+    if (hole) {
+      // Job 37: the pot stands DOWN in its hole. Its rim a bit narrower than the hole (the picture is wider than its rim,
+      // for the handles), never stretched, its bottom sunk below the hole's front edge where the tray's lip hides it.
+      const art = piece(data, m, 'POT', potLevel);
+      const w = hole.w * WORLD.potInHole, h = (art.h * w) / art.w;
+      const bottom = hole.front + h * WORLD.potHidden;
+      return { x: hole.x, y: at.y, k: at.k, bottom, top: bottom - h, rim: bottom - h * (1 - WORLD.rimAt), w, h, front: hole.front, hole };
+    }
     let full = piece(data, m, 'POT', potLevel);
     // On a straight bench the pots stand side by side: never wider than the gap between holes, so they don't touch.
     // (Turned sideways, the nearest pot is the same size as on the front-facing bench.)
@@ -191,7 +221,7 @@
     if (M.straight) { const gap = Math.abs(M.slots[1].x - M.slots[0].x) * 0.96; if (full.w > gap) full = { w: gap, h: (full.h * gap) / full.w }; }
     const size = { w: full.w * at.k, h: full.h * at.k };
     const bottom = at.y + WORLD.potSink * at.k;
-    return { x: at.x, y: at.y, k: at.k, bottom, top: bottom - size.h, rim: bottom - size.h * (1 - WORLD.rimAt), w: size.w, h: size.h };
+    return { x: at.x, y: at.y, k: at.k, bottom, top: bottom - size.h, rim: bottom - size.h * (1 - WORLD.rimAt), w: size.w, h: size.h, front: bottom };
   }
 
   // The light hangs from the rail, the sprinkler just under it, and the spray runs from there to the pots.

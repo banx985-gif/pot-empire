@@ -194,6 +194,10 @@
       v.artTop = src.height * k;
       v.artW = src.width * k;
       v.bubble.c.y = v.s.y - v.artTop + 6;
+      // Job 34: a contact shadow along the building's foot, under it.
+      if (!v.groundShadow) v.groundShadow = PE.Ground.shadow(this, 'building', v.s.x, v.s.y, v.artW, v.s.y - 0.5);
+      PE.Ground.place(v.groundShadow, v.s.x, v.s.y, v.artW);
+      v.groundShadow.setVisible(true);
       if (this.onBuildingArt) this.onBuildingArt(v);
     }
     buildFeatures() {
@@ -465,6 +469,7 @@
       } else v.image.setTexture(this.lotKey(open)).setOrigin((BOX_W / 2 - 12) / BOX_W, 1).setPosition(v.s.x, v.s.y + 20).setScale(1);
       // A plot's sign stands over the traffic and the trees (job 22B); a building goes back to its own depth.
       v.image.setDepth(own ? v.s.y : 50000 + v.s.y + 1);
+      if (v.groundShadow) v.groundShadow.setVisible(false);   // back on once its picture is fitted
       v.bubble.c.y = v.s.y - 220;
       v.artTop = 0;
       // A building stays hidden while its picture comes, so it never flashes up as a sign.

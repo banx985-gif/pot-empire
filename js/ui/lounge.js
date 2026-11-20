@@ -211,8 +211,9 @@
       const P = scene.lounge;
       if (!P) return;
       const parts = scene.loungeParts = {};
-      parts.shadow = scene.add.image(P.seat.x, P.seat.y - 8, 'pot-halo').setTint(0x000000).setAlpha(0.35).setDisplaySize(P.seat.w * 0.95, P.seat.w * 0.2).setDepth(P.seat.y - 2);
-      parts.tvShadow = scene.add.image(P.tv.x, P.tv.y - 6, 'pot-halo').setTint(0x000000).setAlpha(0.3).setDisplaySize(P.tv.w * 0.9, P.tv.w * 0.16).setDepth(P.tv.y - 2);
+      // Job 34: tight contact shadows hugging the seat's and the TV stand's bases.
+      parts.shadow = PE.Ground.shadow(scene, 'couch', P.seat.x, P.seat.y, P.seat.w, P.seat.y - 2);
+      parts.tvShadow = PE.Ground.shadow(scene, 'tv', P.tv.x, P.tv.y, P.tv.w, P.tv.y - 2);
       parts.tv = scene.add.rectangle(P.tv.x, P.tv.y, P.tv.w, P.tv.h, 0x222033).setOrigin(0.5, 1).setDepth(P.tv.y);
       parts.seat = scene.add.rectangle(P.seat.x, P.seat.y, P.seat.w, P.seat.h, 0x7a3fa0).setOrigin(0.5, 1).setDepth(SEAT_DEPTH);
       Lounge.showScreen(scene, false);

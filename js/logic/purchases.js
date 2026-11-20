@@ -37,6 +37,13 @@
       if (grants.entitlement === 'noAds') { ent().noAds = true; text.push('No-ads convenience'); }
       if (grants.entitlement === 'eventPass') { ent().passUntilMs = Math.max(ent().passUntilMs || 0, passUntilMs); text.push('Event pass'); g.effects.invalidate(); }
       if (full && grants.finishDelivery) text.push(g.ads.finishDelivery() ? 'A delivery finished' : 'No delivery was running');
+      // Job 38: the money pass.
+      if (full && grants.festivalTickets) { g.earn('festivalTickets', grants.festivalTickets, why); text.push(`${grants.festivalTickets} Festival Tickets`); }
+      if (full && grants.boostHours && g.boost) { g.boost.addUncapped(grants.boostHours * 3600000); text.push(`${grants.boostHours === 24 ? '1 day' : grants.boostHours + ' hour'} income boost`); }
+      if (full && grants.offlineHours && g.gemSinks) { g.gemSinks.giveOfflineHours(grants.offlineHours); text.push(`+${grants.offlineHours} hours on your next time away`); }
+      if (grants.entitlement === 'doubleCash') text.push('Double Cash: longer free boosts, forever');
+      if (full && grants.piggy && g.piggy) text.push(`${g.piggy.smash()} Rainbow Gems from the piggy bank`);
+      if (full && grants.seasonPaid && g.season) { g.season.unlockPaid(); text.push('This week\'s season pass'); }
       return text.join(', ');
     }
 
@@ -92,6 +99,10 @@
       buyItem(id) {
         const it = S().gemItems.find((x) => x.id === id) || g.purchases.eventItems().find((x) => x.id === id);
         if (!it) return { ok: false, why: 'unknown' };
+        // Job 38: the time-saving gem items do their own checks and spending.
+        if (it.grants.boostGems) return g.boost.buyWithGems();
+        if (it.grants.offlineGems) return g.gemSinks.addOfflineHours();
+        if (it.grants.instantSell) return g.gemSinks.instantSell();
         if (!it.repeat && state.shopOwned[id]) return { ok: false, why: 'owned' };
         if (!g.spend(it.currency, it.cost, 'shop')) return { ok: false, why: it.currency === 'rainbowGems' ? 'gems' : 'tickets' };
         if (!it.repeat) state.shopOwned[id] = true;
@@ -139,6 +150,10 @@
       if (kind === 'extraWheelSpins') return g.meta.wheelUsed();
       if (kind === 'deliverySpeedUp') return g.business.ids('Logistics').some((f) => g.business.slots(f).some((x) => x.job && x.job.endMs > g.now()));
       if (kind === 'harvestQualityReward') return !state.ads.qualityBoost;
+      // Job 38: the income boost while there's room under its cap; doubling a chest or a level-up that hasn't been.
+      if (kind === 'incomeBoost') return !!g.boost && g.boost.roomMs() >= 60000;
+      if (kind === 'doubleChest') return !!(ctx && ctx.id && ctx.cash > 0 && !g.doubleReward.done('chest', ctx.id));
+      if (kind === 'doubleLevelUp') return !!(ctx && ctx.id && ctx.cash > 0 && !g.doubleReward.done('levelUp', ctx.id));
       return false;
     }
 
@@ -146,13 +161,13 @@
       left,
       usedToday: () => Object.values(adDay().counts).reduce((x, y) => x + y, 0),
       usable,
-      canOffer: (kind) => left(kind) > 0 && usable(kind),
+      canOffer: (kind, ctx) => left(kind) > 0 && usable(kind, ctx),
       noAds: () => !!ent().noAds,
       finishDelivery,
       // Gives the reward for one watched ad (or one no-ads tap). adId makes it pay once only.
-      reward(kind, adId) {
+      reward(kind, adId, ctx) {
         if (left(kind) <= 0) return { ok: false, why: 'limit' };
-        if (!usable(kind)) return { ok: false, why: 'nothing' };
+        if (!usable(kind, ctx)) return { ok: false, why: 'nothing' };
         let res = { ok: false, why: 'already' };
         g.once(`ad:${adId}`, () => {
           adDay().counts[kind] = (adDay().counts[kind] || 0) + 1;
@@ -170,6 +185,13 @@
           } else if (kind === 'harvestQualityReward') {
             state.ads.qualityBoost = true;
             res = { ok: true, text: 'Your next seed planted by hand will be at least Premium' };
+          } else if (kind === 'incomeBoost') {
+            g.boost.add(g.boost.adMs());
+            res = { ok: true, text: `Income x${g.boost.mult()} for ${Math.round(g.boost.leftMs() / 60000)} minutes` };
+          } else if (kind === 'doubleChest') {
+            res = g.doubleReward.give('chest', ctx.id, ctx.cash);
+          } else if (kind === 'doubleLevelUp') {
+            res = g.doubleReward.give('levelUp', ctx.id, ctx.cash);
           }
           g.emit('changed');
         });

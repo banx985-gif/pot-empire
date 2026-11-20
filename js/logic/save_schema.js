@@ -5,7 +5,7 @@
 //
 // Saves hold plain facts only (ids, numbers, UTC times), never anything from Phaser.
 (function (PE) {
-  const CURRENT_VERSION = 10;
+  const CURRENT_VERSION = 11;
 
   function newCollections() {
     return { owned: {}, productsUnlocked: {}, relicsByDistrict: {}, stickersByBusiness: {}, decorByFacility: {}, packagingBySku: {}, loadouts: [] };
@@ -52,6 +52,22 @@
 
   function newHelpers() {
     return { seen: {}, firstDone: {}, lastMs: 0, lastId: null, said: 0, tries: 0 };
+  }
+
+  // Job 38: the money pass (js/logic/money_pass.js): the income boost, extra offline hours, the starter offer, pop-up
+  // offer counts, the shop's free gift, the piggy bank, today's deals, the week's season track and doubled rewards.
+  function newMoneyState() {
+    return {
+      boost: { untilMs: 0, startMs: 0 },
+      offlineExtraHours: 0,
+      starter: { shownMs: 0, endsMs: 0, bought: false },
+      popups: { sessions: 0, session: null, shownThisSession: false, shown: [], milestoneDay: null, pending: null, milestones: 0 },
+      freeGift: { day: null },
+      piggy: { gems: 0, smashed: 0 },
+      deals: { day: null, bought: {} },
+      season: { week: null, paid: false, claimed: {} },
+      doubled: { chest: {}, levelUp: {} },
+    };
   }
 
   function newStation(nowMs) {
@@ -111,6 +127,7 @@
       hallOfFameFeaturedStrainIds: [null, null, null, null, null, null],
       milestones: {},
       ui: { garageStrainId: 'STR-001' },
+      money: newMoneyState(),
     };
   }
 
@@ -215,6 +232,13 @@
       s.lounge = s.lounge || { rooms: {} };
       return s;
     },
+    // Version 11 (job 38): the money pass. Nothing bought or boosted yet; the pop-up session count starts at 0, so an
+    // old save also gets its 3 quiet sessions first.
+    10(old) {
+      const s = old;
+      s.money = { ...newMoneyState(), ...(s.money || {}) };
+      return s;
+    },
   };
 
   // The minimum a save must have to be usable. Returns a list of what's wrong (empty = fine).
@@ -229,5 +253,5 @@
     return problems;
   }
 
-  PE.SaveSchema = { CURRENT_VERSION, MIGRATIONS, createNewState, newStation, newSettings, newMapState, newCalendar, newTutorial, newConsent, checkState };
+  PE.SaveSchema = { CURRENT_VERSION, MIGRATIONS, createNewState, newMoneyState, newStation, newSettings, newMapState, newCalendar, newTutorial, newConsent, checkState };
 })(globalThis.PE = globalThis.PE || {});

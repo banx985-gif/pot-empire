@@ -83,6 +83,14 @@ globalThis.PE.Data.balance = {
     gemsMega: 29.99,
     eventPass: 6.99,
     facilityTheme: 3.99,
+    // Job 38 (money pass): stand-in prices, to be set to Google Play price tiers. Gem packs: more gems a dollar each step up.
+    gemsTiny: 0.99,
+    gemsHuge: 49.99,
+    doubleCash: 9.99,
+    starterOffer: 4.99,
+    piggyBank: 4.99,
+    seasonPass: 2.99,
+    eventPack: 3.99,
   },
 
   rewardedAdLimitsPerDay: {
@@ -91,7 +99,51 @@ globalThis.PE.Data.balance = {
     extraWheelSpins: 2,
     deliverySpeedUp: 1,
     harvestQualityReward: 1,
-    total: 6,
+    // Job 38: the income boost (3 a day), and doubling a chest or a level-up reward (1 a day each).
+    incomeBoost: 3,
+    doubleChest: 1,
+    doubleLevelUp: 1,
+    total: 11,
+  },
+
+  // Job 38: the money pass (js/logic/money_pass.js). STAND-IN numbers, checked by tools/balance_sim.js and the first-hour sim.
+  moneyPass: {
+    source: 'STAND-IN, job 38 (docs/MONETISATION-REVIEW-18NOV.md)',
+    // x2 cash from harvests and business sales while it runs. A rewarded ad adds adMinutes, stacked up to capMinutes.
+    // Double Cash (bought once) makes every free boost longer and the cap bigger (never a permanent multiplier).
+    // A tick more than liveGapSeconds after the last is catch-up (the game was closed or asleep): no boost on it.
+    boost: { mult: 2, adMinutes: 20, capMinutes: 60, doubleCashAdMinutes: 40, doubleCashCapMinutes: 120, gemsPer30: 25, liveGapSeconds: 10 },
+    offlineExtra: { gems: 30, hours: 4, maxHours: 8 },
+    instantSell: { gems: 8, trayHarvests: 20, valuePerCrop: 1 },
+    offers: {
+      starterAfterMinutes: 60, starterHours: 48,
+      quietSessions: 3,          // never in the first 3 sessions
+      perWeek: 5,                // and at most 5 pop-ups a week, 1 a session
+      freeGift: { gems: 3, cashHarvests: 4 },
+    },
+    piggy: { cap: 600, minToSmash: 100, gemsPer: { building: 12, upgrade: 3 } },
+    deals: {
+      pool: [
+        { id: 'deal_boost', name: 'Income boost, 30 minutes', currency: 'rainbowGems', cost: 15, grants: { boostMinutes: 30 } },
+        { id: 'deal_tokens', name: '25 Collection Tokens', currency: 'rainbowGems', cost: 20, grants: { collectionTokens: 25 } },
+        { id: 'deal_offline', name: '+4 hours on your next time away', currency: 'rainbowGems', cost: 18, grants: { offlineHours: 4 } },
+        { id: 'deal_cash', name: "Cash, 40 harvests' worth", currency: 'rainbowGems', cost: 12, grants: { cashHarvests: 40 } },
+        { id: 'deal_gems', name: '6 Rainbow Gems', currency: 'cash', costHarvests: 30, grants: { gems: 6 } },
+        { id: 'deal_tickets', name: '60 Festival Tickets', currency: 'cash', costHarvests: 25, grants: { festivalTickets: 60 } },
+      ],
+    },
+    // The weekly Event Hub stars: each step has a free reward and a paid one (cosmetics, gems and time only).
+    season: {
+      steps: [
+        { stars: 3, free: { gems: 3 }, paid: { gems: 20, boostMinutes: 20 } },
+        { stars: 8, free: { cashHarvests: 15 }, paid: { gems: 30, festivalTickets: 50 } },
+        { stars: 15, free: { gems: 5 }, paid: { gems: 40, offlineHours: 4 } },
+        { stars: 25, free: { festivalTickets: 40 }, paid: { gems: 60, title: 'Season Star' } },
+        { stars: 40, free: { gems: 8 }, paid: { gems: 100, boostMinutes: 60 } },
+      ],
+    },
+    // The subscription club: design only, switched off (data/shop.js switches.clubEnabled).
+    club: { priceAudMonth: 4.99, dailyGems: 20, adRewardsWithoutAds: true, offlineExtraHours: 4, renews: 'every month until cancelled', cancel: 'Google Play: Payments and subscriptions, Subscriptions, Pot Empire Club, Cancel' },
   },
 
   // ---- The bible gives no numbers for these. Made-up starting values, see top of file. --------

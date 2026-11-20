@@ -92,7 +92,8 @@
         if (GLOW[p.id]) {
           p.glow = scene.add.image(p.x, p.y - 30, 'pot-halo').setDepth(-989).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffd27a).setAlpha(0.45).setDisplaySize(900, 360);
         }
-        p.shadow = scene.add.image(p.x, p.y - 6, 'pot-halo').setDepth(p.y - 1).setTint(0x000000).setAlpha(0.35).setDisplaySize(p.w * 0.9, p.w * 0.22);
+        // Job 34: a tight contact shadow at its foot (the picture stands 3% above its spot), not a wide pale halo.
+        p.shadow = PE.Ground.shadow(scene, 'prop', p.x, p.y - p.h * 0.03, p.w, p.y - 1);
         PE.MapArt.load(scene, p.id, (key) => {
           if (!scene.sys || scene.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
           const src = scene.textures.get(key).getSourceImage();

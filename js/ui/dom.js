@@ -118,7 +118,7 @@
 
     // ---- Panels --------------------------------------------------------------------------------
     panelDef() { return PE.Panels[this.panelRoute.name]; },
-    showPanel(route) { this.panelRoute = route; this.renderPanel(true); },
+    showPanel(route) { const opening = !this.panelRoute || this.panelRoute.name !== route.name; this.panelRoute = route; this.renderPanel(true); if (opening && PE.Sound) PE.Sound.play('panelOpen'); },
     // Scrolls a menu row into view and makes it flash, so the thing you tapped is right there (job 18).
     spotlight(selector) {
       this.spotSel = selector;
@@ -141,7 +141,9 @@
       const body = def.render(this.panelRoute.params || {});
       const title = typeof def.title === 'function' ? def.title(this.panelRoute.params || {}) : def.title;
       el.className = `${def.sheet ? 'is-sheet' : 'is-full'}${fresh ? ' enter' : ''}`;
-      el.innerHTML = `<div class="box"><header><button data-act="__close" class="closer ${def.sheet ? "" : "back"}" aria-label="${def.sheet ? "Close" : "Back"}">${icon(def.sheet ? "SYS-04" : "SYS-03", 30)}</button><h2>${esc(title)}</h2></header><div class="scroll">${body}</div></div>`;
+      // Job 36: the player's gems in every menu's header too (the top bar is under the menu); tap for the gem packs.
+      const gemsBtn = this.panelRoute.name === 'shop' ? '' : `<button class="gem-hit hdr-gems" data-act="__gems" aria-label="Rainbow Gems: get more"><span class="gems">${icon('CUR-02', 22)}${PE.Money.format(PE.App.g.state.currencies.rainbowGems)}</span></button>`;
+      el.innerHTML = `<div class="box"><header><button data-act="__close" class="closer ${def.sheet ? "" : "back"}" aria-label="${def.sheet ? "Close" : "Back"}">${icon(def.sheet ? "SYS-04" : "SYS-03", 30)}</button><h2>${esc(title)}</h2>${gemsBtn}</header><div class="scroll">${body}</div></div>`;
       el.hidden = false;
       const nowScroll = el.querySelector('.scroll');
       if (nowScroll) nowScroll.scrollTop = top;
@@ -150,7 +152,8 @@
     },
 
     runAction(act) {
-      if (act === '__close' || act === '__backdrop') { PE.App.back(); return; }
+      if (act === '__close' || act === '__backdrop') { if (PE.Sound) PE.Sound.play('panelClose'); PE.App.back(); return; }
+      if (act === '__gems') { this.gemShop(); return; }
       if (!this.panelRoute) return;
       const [name, ...args] = act.split(':');
       const def = this.panelDef();
@@ -173,17 +176,44 @@
       if (!this.modalNow) { el.hidden = true; el.innerHTML = ''; return; }
       const m = this.modalNow;
       const buttons = m.buttons.map((b, i) => `<button class="btn ${b.style || ''}" data-act="${i}">${b.icon ? icon(b.icon, 22) : ''}${esc(b.label)}</button>`).join('');
-      el.innerHTML = `<div class="card ${m.cls || ''}"><h3>${m.titleHtml || esc(m.title)}</h3><div class="body">${m.html}</div><div class="row">${buttons}</div></div>`;
+      // Job 36: the gems on a pop-up too (the top bar is dimmed behind it). Not on a purchase or a must-answer pop-up.
+      const gems = m.noGems || /pretend/.test(m.cls || '') ? '' : `<button class="gem-hit card-gems" data-act="__gems" aria-label="Rainbow Gems: get more"><span class="gems">${icon('CUR-02', 20)}${PE.Money.format(PE.App.g.state.currencies.rainbowGems)}</span></button>`;
+      el.innerHTML = `<div class="card ${m.cls || ''}">${gems}<h3>${m.titleHtml || esc(m.title)}</h3><div class="body">${m.html}</div><div class="row">${buttons}</div></div>`;
       el.hidden = false;
     },
     runModal(act) {
       const m = this.modalNow;
       if (!m || act === '__backdrop') return;
+      if (act === '__gems') { this.gemShop(); return; }
       const b = m.buttons[Number(act)];
       this.nextModal();
       if (b && b.onTap) b.onTap();
       if (this.panelRoute) this.renderPanel();
       PE.Hud.refresh(true);
+    },
+    // Job 36: to the Shop's gem packs. A pop-up showing is put aside (none of its buttons run) and comes back when the
+    // shop is closed; a menu stays underneath, so Back returns to it. Already in the shop: just scroll to the packs.
+    gemShop() {
+      if (PE.Sound && PE.Sound.play) PE.Sound.play('tap');
+      if (this.modalNow) { this.parkedModal = this.modalNow; this.modalNow = null; this.nextModal(); }
+      const top = PE.App.router.current();
+      if (top && top.name === 'shop') { this.spotlight('#gem-packs'); return; }
+      PE.App.router.go('shop', { focus: 'gems' });
+      setTimeout(() => this.spotlight('#gem-packs'), 60);
+    },
+    // The shop closed: a pop-up put aside for it comes back.
+    unparkModal() {
+      const top = PE.App.router.current();
+      if (!this.parkedModal || (top && top.name === 'shop')) return;
+      const m = this.parkedModal;
+      this.parkedModal = null;
+      this.modalQueue.unshift(m);
+      if (!this.modalNow) this.nextModal();
+    },
+    // "Not enough gems": the message with a Get gems button.
+    noGems(text = 'Not enough Rainbow Gems') {
+      this.modal({ title: text, html: '<p>Get more in the Shop, or earn them from tasks, the daily calendar and events.</p>', noGems: true,
+        buttons: [{ label: 'Not now', style: 'plain' }, { label: 'Get gems', style: 'go', icon: 'CUR-02', onTap: () => this.gemShop() }] });
     },
     confirm(title, html, yesLabel, onYes, opts = {}) {
       this.modal({ title, html, cls: opts.cls, buttons: [{ label: opts.noLabel || 'Cancel', style: 'plain' }, { label: yesLabel, style: 'go', onTap: onYes }] });
@@ -239,11 +269,11 @@
         <div class="hud-top">
           <button class="lvl" data-act="profile"><b>${st.player.level}</b><i style="width:${pct.toFixed(1)}%"></i></button>
           <div class="cash">${icon('CUR-01', 28)}<span id="cash-num"></span></div>
-          <div class="gems">${icon('CUR-02', 24)}${Money.format(st.currencies.rainbowGems)}</div>
+          <button class="gem-hit" data-act="gemShop" aria-label="Rainbow Gems: get more"><span class="gems">${icon('CUR-02', 24)}${Money.format(st.currencies.rainbowGems)}</span></button>
           ${netDot}
           <button class="gear" data-act="settings" aria-label="Settings">${icon('SYS-01', 34)}</button>
         </div>
-        ${chest ? `<button class="chest" data-act="chest">${icon('RWD-01', 26)}Choose your reward${chest > 1 ? ` (${chest})` : ''}</button>` : ''}`);
+        ${chest ? `<button class="chest" data-act="chest">${icon('RWD-01', 26)}Choose your reward${chest > 1 ? ` (${chest})` : ''}</button>` : ''}${PE.MoneyUI ? PE.MoneyUI.chip() : ''}`);
       PE.Juice.Counter.sync();
       if (PE.Tips) PE.Tips.sync();
 
@@ -278,6 +308,8 @@
       nav(id) { PE.App.navTo(id); },
       profile() { PE.App.openPanel('profile'); },
       settings() { PE.App.openPanel('settings'); },
+      // Job 36: the gems at the top open the Shop on its gem packs, from anywhere.
+      gemShop() { Dom.gemShop(); },
       chest() { PE.Hud.showChoice(); },
       harvestAll() {
         const r = PE.App.g.grow.harvestAll(PE.App.router.current().params.fid);

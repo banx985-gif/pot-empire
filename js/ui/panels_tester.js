@@ -168,12 +168,14 @@
         <button class="btn wide" data-act="resetSpots">Put this room's spots back</button>
         <h4>Art</h4>
         <button class="btn wide" data-act="artList">Every picture: real or placeholder</button>
+        <button class="btn wide" data-act="musicList">Music and sounds: hear every one</button>
         <h4>Problems</h4>
         <button class="btn wide go" data-act="report">Report a problem</button>
         <p class="muted">${PE.Native.isApp() ? 'Opens the phone\'s share list so you can send it.' : 'Copies the report so you can paste it.'} It has the build, phone details, recent log lines, errors and the current screen. No save data.</p>`;
     },
     actions: {
       artList() { PE.App.router.go('artList', {}); },
+      musicList() { PE.App.router.go('musicList', {}); },
       flip(key) { S()[key] = !S()[key]; PE.App.saveGame(); PE.Look.apply(); },
       fast() { if (Fast.on) stopFast(); else startFast(); },
       report() { sendReport(); },
@@ -185,6 +187,43 @@
         PE.RoomSpots.clear(sc.room.id);
         PE.Dom.toast(`${sc.room.id} spots put back.`);
         sc.scene.restart(sc.sys.settings.data);
+      },
+    },
+  };
+
+  // ---- Job 35: Aaron's music. Every track, how long, where it plays, and a button to hear it (the game's own copy). ----
+  const WHERE = { title: 'The title screen', event: 'The Event Hub and Bud Match', playlist: 'The map, rooms and menus (shuffled)' };
+  let hearing = null;
+  // Job 39: every sound effect and loop, where it's from, with a button to hear it.
+  const FROM = { aaron: "Aaron's", 'aaron-standin': "Aaron's (stand-in)", esm: 'old (ESM)', tommusic: 'old (TomMusic)', tone: 'a made tone', none: 'none yet' };
+  const soundRows = () => {
+    const S = PE.Data.sounds || [];
+    return `<h4>Sound effects</h4><p class="muted">${S.filter((x) => x.from.startsWith('aaron')).length} of ${S.length} are Aaron's. The old ones stay until he makes theirs.</p>`
+      + S.filter((x) => x.id !== 'music').map((x) => `<div class="item sound-row" data-sound="${x.id}"><div class="grow"><b>${x.id}${x.loop ? ' (loop)' : ''}</b><small>${esc(x.use)} · ${FROM[x.from] || x.from}${x.sfx ? ' · ' + x.sfx : ''}</small></div>${x.loop ? '' : `<button class="btn small go" data-act="sfx:${x.id}">Hear</button>`}</div>`).join('');
+  };
+  PE.Panels.musicList = {
+    title: 'Music and sounds',
+    render() {
+      const D = PE.Data.music;
+      if (!D) return '<p class="muted">No music filed yet. Put MUS-*.mp3 in art/music and run npm run music.</p>';
+      const len = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+      const playing = PE.Music && PE.Music.cur ? PE.Music.cur.id : null;
+      return `<p>${D.tracks.length} tracks by Aaron, in the game at ${D.kbps} kbps. The old loop only plays if none of these load.</p>
+        ${soundRows()}<h4>Music</h4>
+        ${D.tracks.map((t) => `<div class="item music-row" data-track="${t.id}"><div class="grow"><b>${t.id} ${esc(t.name)}</b><small>${len(t.seconds)} · ${WHERE[t.use]}${playing === t.id ? ' · playing now' : ''}</small></div><button class="btn small ${hearing && hearing.id === t.id ? 'plain' : 'go'}" data-act="hear:${t.id}">${hearing && hearing.id === t.id ? 'Stop' : 'Hear'}</button></div>`).join('')}`;
+    },
+    actions: {
+      sfx(name) { PE.Sound.preview(name); },
+      hear(id) {
+        if (hearing) { hearing.el.pause(); const was = hearing.id; hearing = null; if (was === id) { PE.Sound.syncMusic(); PE.Dom.renderPanel(); return; } }
+        // The game's music steps aside while one is heard here.
+        if (PE.Music && PE.Music.bus) PE.Music.bus.gain.value = 0;
+        const el = new Audio(`assets/music/${id}.${PE.Music.ext()}`);
+        el.volume = 0.8;
+        el.play().catch(() => PE.Dom.toast('Tap Hear again to play'));
+        el.addEventListener('ended', () => { hearing = null; PE.Sound.syncMusic(); PE.Dom.renderPanel(); });
+        hearing = { id, el };
+        PE.Dom.renderPanel();
       },
     },
   };
@@ -222,4 +261,8 @@
     const go = () => { if (PE.App && PE.App.router && PE.App.router.current()) PE.App.router.go('artList', {}); else setTimeout(go, 500); };
     setTimeout(go, 1500);
   }
+  // It's in the art list too (?artlist).
+  const artRender = PE.Panels.artList.render;
+  PE.Panels.artList.render = (p) => `<button class="btn wide" data-act="music">Music: every track, where it plays</button>` + artRender(p);
+  PE.Panels.artList.actions.music = () => PE.App.router.go('musicList', {});
 })(globalThis.PE = globalThis.PE || {});

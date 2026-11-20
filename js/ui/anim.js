@@ -61,7 +61,29 @@
       this.castOwner = PE.Cast ? PE.Cast.token(Pick().isVehicle(id) ? 'drive' : 'walk') : null;
       this.clash = !!(PE.Cast && !PE.Cast.claim(id, this.castOwner));
       Actor.own(scene, this);
+      // Job 34: a contact shadow hugging their feet (or the van's wheels). opts.shadow false: one of its own (the balloon).
+      if (opts.shadow !== false && PE.Ground) {
+        this.vehicle = Pick().isVehicle(id);
+        this.shadow = PE.Ground.shadow(scene, this.vehicle ? 'vehicle' : 'person', opts.x, opts.y, this.shadowW(), this.image.depth - 0.01).setVisible(false);
+      }
       if (!this.hasFrames) this.showStill();
+    }
+    // How wide their shadow's thing is: a person by how tall they stand, a van by its picture once it's showing.
+    shadowW() {
+      if (!this.vehicle) return this.height;
+      const im = this.image;
+      return im && im.visible && im.texture && im.texture.key !== '__WHITE' ? Math.abs(im.displayWidth) * 0.92 : this.height * 1.5;
+    }
+    // Keeps the shadow on the ground under them: it doesn't hop or bob, it fades with them, and it's drawn just under them.
+    syncShadow() {
+      const sh = this.shadow;
+      if (!sh || this.gone) return;
+      const im = this.image;
+      const on = im.visible && im.alpha > 0.02 && !this.noShadow;
+      sh.setVisible(on);
+      if (!on) return;
+      PE.Ground.place(sh, this.x, this.y, this.shadowW(), im.alpha);
+      sh.setDepth(im.depth - 0.01);
     }
     static own(scene, actor) {
       if (!scene.animActors) {
@@ -188,11 +210,13 @@
       if (this.behind === depth || (depth === null && this.behind === undefined)) return;
       this.behind = depth === null ? undefined : depth;
       this.image.setDepth(depth === null ? (this.fixedDepth === undefined ? this.y : this.fixedDepth) : depth);
+      this.syncShadow();
     }
     moveTo(x, y) {
       this.x = x; this.y = y;
       this.image.setPosition(x, y + this.lift);
       if (this.fixedDepth === undefined && this.behind === undefined) this.image.setDepth(y);
+      this.syncShadow();
     }
     // In the camera's view (with a little to spare)?
     onScreen() {
@@ -250,6 +274,7 @@
       if (PE.Cast && !this.gone && !this.clash) PE.Cast.free(this.id, this.castOwner);
       this.gone = true;
       this.image.destroy();
+      if (this.shadow) this.shadow.destroy();
       if (this.scene.animActors) this.scene.animActors = this.scene.animActors.filter((a) => a !== this);
     }
   }
@@ -264,6 +289,7 @@
     const start = (scene.animTurn = ((scene.animTurn || 0) + 1) % Math.max(1, list.length));
     for (let k = 0; k < list.length; k++) {
       const a = list[(start + k) % list.length];
+      a.syncShadow();
       a.paused = !a.onScreen();
       if (a.paused) continue;
       const moving = !!(a.cur && a.cur.fps > 0 && a.hasFrames);

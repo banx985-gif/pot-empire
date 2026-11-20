@@ -440,6 +440,7 @@
       this.startCall(pair.leafy, pair.haze);
     }
     startCall(leafy, haze) {
+      if (PE.Sound) PE.Sound.play('phone');   // job 39: it rings
       const list = PE.Data.scenes.phoneCalls || [];
       if (!list.length) return false;
       if (this.chatNow) this.endChat();
@@ -584,6 +585,8 @@
       const W = this.world.lounge;
       e.lg.phase = 'sit';
       this.loungeStep(e, 'sit');
+      // Sitting: no shadow on the cushion (the seat has its own on the floor, job 34).
+      e.actor.noShadow = true;
       e.actor.moveTo(e.lg.slot.x, e.lg.slot.y);
       e.actor.play('loungeSit' + W.kind, { flip: false, done: () => {
         if (e.state !== 'lounge') return;
@@ -609,6 +612,7 @@
       e.actor.play('loungeUp' + W.kind, { flip: false, done: () => {
         if (e.state !== 'lounge') return;
         // Out past the end of the seat (still behind its back), then off to carry on with the day.
+        e.actor.noShadow = false;
         const side = e.lg.slot.x < W.seat.x ? -1 : 1;
         const out = [W.seat.x + side * (W.seat.w / 2 + 150), e.actor.y];
         this.walkAlong(e, [[e.actor.x, e.actor.y], out]);
@@ -624,6 +628,7 @@
       e.lg = null;
       e.path = null;
       e.arrive = null;
+      e.actor.noShadow = false;
       e.actor.setBehind(null);
       e.state = 'react';
       if (why !== 'tapped') this.backToIdle(e);

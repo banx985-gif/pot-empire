@@ -110,6 +110,7 @@
     },
     // A bud has landed: the jar bumps, its lid pops and it twinkles.
     jarLanded() {
+      if (PE.Sound) PE.Sound.play('harvestDrop');   // job 39: the bud lands in the jar
       const jar = $('stash-jar');
       if (!jar || jar.hidden || calm()) return;
       const now = performance.now();
