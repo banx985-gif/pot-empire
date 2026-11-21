@@ -65,6 +65,8 @@
     else if (loaded.recovered) notice = 'Your latest save was damaged, so an earlier copy was restored.';
     else if (loaded.lostSave) notice = 'Your save was damaged and could not be restored, so this is a new game. The damaged copy has been kept.';
 
+    // Job 41: a brand-new game hasn't seen the opener or the first-shop video yet (an older save without these counts as seen).
+    if (loaded.source === 'new') { loaded.state.ui.openerSeen = false; loaded.state.ui.shopVideoSeen = false; }
     const g = PE.Game.createGame({ state: loaded.state, clock, data: PE.Data });
     g.offline.settle();
 
@@ -259,8 +261,6 @@
       Object.entries(PE.Screens).forEach(([key, screen]) => game.scene.add(key, screen, false));
       router.go('title');
       if (PE.Loading) PE.Loading.done();
-      // Job 40: the opener video, once, on the very first launch (before the guide).
-      if (PE.Opener) PE.Opener.firstLaunch();
       PE.Offline.showIfPending();
       saves.save(app.state);
     });

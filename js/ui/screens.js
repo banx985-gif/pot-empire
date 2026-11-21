@@ -51,7 +51,11 @@
       this.events.once('shutdown', () => { pic.onload = null; if (this.textures.exists(key)) this.textures.remove(key); });
 
       this.startButton = PE.UI.addButton(this, midX, L.bottom - 110 * L.u, 240 * L.u, 64 * L.u, 'START',
-        () => PE.App.goToRoom(PE.App.state.ui.lastRoom || 'F01'), { size: 26 });
+        () => {
+          // Job 41: on a new game, START plays the opener first (once), then into the first room and the guide.
+          const go = () => { if (PE.App.router.current() && PE.App.router.current().name === 'title') PE.App.goToRoom(PE.App.state.ui.lastRoom || 'F01'); };
+          if (PE.Opener) PE.Opener.firstLaunch(go); else go();
+        }, { size: 26 });
 
       this.add.text(midX, L.bottom - 22 * L.u, `Build ${PE.BUILD.startsWith('__') ? 'dev' : PE.BUILD}  ·  Fictional game for adults`, {
         fontFamily: FONT, fontSize: L.font(12), color: '#b9a8d6',

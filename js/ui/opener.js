@@ -1,18 +1,20 @@
-// Job 40: Aaron's opener video on the very first launch, and the first-shop video the first time a shop opens (once
-// that video exists). Over the top, the game draws the headlines (data/opener.js). A "Tap to skip" corner shows after a
-// second. Each plays once: the save remembers it (state.ui.openerSeen / shopVideoSeen), and so does the phone's own
-// storage, so clearing the settings can't bring it back. Settings has "Watch intro" to see the opener again any time.
+// Job 40: Aaron's opener video, and the first-shop video the first time a shop opens (once that video exists). Over the
+// top, the game draws the headlines (data/opener.js). A "Tap to skip" corner shows after a second.
+// Job 41: each plays once per NEW GAME. The save alone remembers it (state.ui.openerSeen / shopVideoSeen): a brand-new
+// game starts with them set to false (js/ui/app.js), so after the save is wiped and a new game starts, it plays again.
+// An older save without the flag counts as already seen. The opener plays when the player taps START on the title,
+// before the guide begins. Settings has "Watch intro" to see it again any time.
 // The video's sound follows Mute and the volume sliders; the game's music and loops wait while it plays. If it can't
 // load or play (no file, low memory, the phone blocks it), the game simply carries on. It never blocks the game.
 (function (PE) {
-  const KEY = 'potEmpire.videosSeen';
-  const seenLocal = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
-  const markLocal = (flag) => { try { const s = seenLocal(); s[flag] = true; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* no storage: the save still has it */ } };
+  // Job 40 kept a second copy in the phone's own storage that survived a wipe. Not used any more: tidied away once.
+  try { localStorage.removeItem('potEmpire.videosSeen'); } catch (e) { /* no storage: nothing to tidy */ }
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
   const Opener = {
     now: null,
-    seen(flag) { return !!(PE.App.state.ui && PE.App.state.ui[flag]) || !!seenLocal()[flag]; },
+    // Only a new game sets the flag to false; true, or missing (an old save), means seen.
+    seen(flag) { const ui = PE.App.state.ui; return !ui || ui[flag] !== false; },
     // opts: file, lines, flag (the save's flag, null for a replay), done (called once, however it ends)
     play(opts) {
       const done = () => { if (opts.done) opts.done(); };
@@ -35,7 +37,7 @@
         run.how = how;
         clearTimeout(stall);
         clearTimeout(skipT);
-        if (opts.flag) { PE.App.state.ui[opts.flag] = true; markLocal(opts.flag); if (PE.App.saveGame) PE.App.saveGame(); }
+        if (opts.flag) { PE.App.state.ui[opts.flag] = true; if (PE.App.saveGame) PE.App.saveGame(); }
         el.classList.add('out');
         setTimeout(() => { video.pause(); video.removeAttribute('src'); video.load(); el.remove(); }, 250);
         Opener.now = null;
@@ -67,11 +69,12 @@
       video.play().catch(() => { video.muted = true; video.play().catch(() => finish('blocked')); });
       return true;
     },
-    // The very first launch: right after the loading screen, before the guide.
-    firstLaunch() {
+    // A new game: when the player taps START on the title, before the guide. then() runs once it's over (or straight away
+    // if it isn't due), so the game goes on into the first room.
+    firstLaunch(then) {
       const V = PE.Data.videos;
-      if (!V || !V.opener || Opener.seen('openerSeen')) return false;
-      return Opener.play({ file: V.opener.file, lines: PE.Data.opener.lines, flag: 'openerSeen' });
+      if (!V || !V.opener || Opener.seen('openerSeen')) { if (then) then(); return false; }
+      return Opener.play({ file: V.opener.file, lines: PE.Data.opener.lines, flag: 'openerSeen', done: then });
     },
     // Settings: "Watch intro" (doesn't change anything saved).
     replay() {
