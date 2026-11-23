@@ -172,7 +172,20 @@
       }
     }
 
-    return { load, save, exportText, importText, isBlocked: () => blocked, isOtherCopy: () => otherCopy, ownedByOther: () => { const o = readOwner(); return !!o && o !== copyId; }, setHold: (v) => { held = !!v; }, KEYS };
+    // Settings "Start a new game" (job 41): the save, its unfinished copy and its backup are all removed, so the next
+    // load finds nothing and starts a brand-new game. After this nothing more is saved until the game restarts, so the
+    // running game can't write the old one back.
+    function startNew() {
+      try {
+        for (const slot of ['main', 'temp', 'backup']) storage.removeItem(KEYS[slot]);
+        blocked = true;
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, why: e.message };
+      }
+    }
+
+    return { load, save, exportText, importText, startNew, isBlocked: () => blocked, isOtherCopy: () => otherCopy, ownedByOther: () => { const o = readOwner(); return !!o && o !== copyId; }, setHold: (v) => { held = !!v; }, KEYS };
   }
 
   PE.Save = { createSaveSystem, makeEnvelope, readEnvelope, checksum, KEY_PREFIX };

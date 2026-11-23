@@ -58,6 +58,7 @@
         <p class="muted">The game saves by itself on this phone. A backup is a piece of text you can keep somewhere safe and paste back later.</p>
         <div class="row-btns"><button class="btn small buy" data-act="backup">Make a backup</button><button class="btn small plain" data-act="restoreBox">Restore a backup</button></div>
         <div id="save-box"></div>
+        <button class="btn wide plain" data-act="newGame">Start a new game</button>
         <h4>Test shop</h4>
         ${toggle('pretendShop', 'Pretend payments and ads', 'For testing only: no real money, no real ads')}
         <h4>${PE.Dom.icon('SYS-02', 20)} How to play</h4>
@@ -103,8 +104,34 @@
         PE.App.router.go('saveBackup', { text });
       },
       restoreBox() { PE.App.router.go('saveRestore', {}); },
+      // Job 41: wipe this game and start again (the opener and the guide play again). Asked twice, with a backup offered.
+      newGame() {
+        PE.Dom.modal({
+          title: 'Start a new game?', noGems: true,
+          html: '<p>This deletes your whole empire on this phone: cash, gems, buildings, strains and helpers. It can\'t be undone.</p><p>Make a backup first if you might want this game back.</p>',
+          buttons: [
+            { label: 'Cancel', style: 'plain' },
+            { label: 'Make a backup', style: 'buy', onTap: () => PE.Panels.settings.actions.backup() },
+            { label: 'Delete it', style: 'danger', onTap: confirmNewGame },
+          ],
+        });
+      },
     },
   };
+  function confirmNewGame() {
+    PE.Dom.modal({
+      title: 'Are you sure?', noGems: true,
+      html: '<p>Your game will be deleted and a brand-new one starts.</p>',
+      buttons: [
+        { label: 'Keep my game', style: 'go' },
+        { label: 'Yes, start again', style: 'danger', onTap: () => {
+          const r = PE.App.saves.startNew();
+          if (!r.ok) { setTimeout(() => PE.Dom.modal({ title: 'Couldn\'t start a new game', html: `<p>${esc(r.why)}. Nothing was changed.</p>`, buttons: [{ label: 'OK', style: 'go' }] }), 0); return; }
+          location.reload();
+        } },
+      ],
+    });
+  }
 
   // The backup text, with copy and download. Kept off the main settings list so it doesn't redraw.
   PE.Panels.saveBackup = {
