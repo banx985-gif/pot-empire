@@ -28,8 +28,12 @@
       const extra = row.stations - e.startStations;
       const have = ownedStationCount(fid) - e.startStations;
       if (have >= extra) return null;
+      // Job 47: set amounts of local XP for each slot (as a share of the local target; it can be past 100%).
+      if (e.stationXp) return e.stationXp[have] / e.localTarget;
       return (have + 1) / (extra + 1);
     }
+    // Local XP as a share of the target, not capped at 100% (job 47: later slots open past it).
+    function rawProgress(fid) { const f = get(fid); return f ? f.localXp / econ(fid).localTarget : 0; }
     function nextStationCost(fid) {
       const e = econ(fid);
       const have = Math.max(0, ownedStationCount(fid) - e.startStations);
@@ -95,12 +99,12 @@
 
       canBuyStation(fid) {
         const mark = nextStationMark(fid);
-        return mark !== null && localProgress(fid) >= mark;
+        return mark !== null && rawProgress(fid) >= mark - 1e-9;
       },
       buyStation(fid) {
         const mark = nextStationMark(fid);
         if (mark === null) return { ok: false, why: 'max' };
-        if (localProgress(fid) < mark) return { ok: false, why: 'progress' };
+        if (rawProgress(fid) < mark - 1e-9) return { ok: false, why: 'progress' };
         if (!g.spend('cash', nextStationCost(fid), 'station')) return { ok: false, why: 'cash' };
         if (byId.get(fid).mode === 'Grow') addStationsTo(fid, 1);
         else g.business.addSlot(fid);

@@ -105,7 +105,7 @@
     let out = `<p class="muted">Local progress ${(F.localProgress(fid) * 100).toFixed(0)}%</p><div class="bar thin"><i style="width:${(F.localProgress(fid) * 100).toFixed(0)}%"></i></div>`;
     if (row.stations && mark !== null) {
       const ok = F.canBuyStation(fid);
-      out += `<button class="btn wide ${ok && game.canAfford('cash', F.nextStationCost(fid)) ? 'buy' : 'cant'}" data-act="slot">${ok ? `Add a slot: ${money(F.nextStationCost(fid))}` : `Next slot at ${(mark * 100).toFixed(0)}% local progress`}</button>`;
+      out += `<button class="btn wide ${ok && game.canAfford('cash', F.nextStationCost(fid)) ? 'buy' : 'cant'}" data-act="slot">${ok ? `Add a slot: ${money(F.nextStationCost(fid))}` : (mark > 1 ? `Next slot after more growing here (${PE.Money.format(Math.ceil(mark * F.econ(fid).localTarget - game.state.facilities[fid].localXp))} more local XP)` : `Next slot at ${(mark * 100).toFixed(0)}% local progress`)}</button>`;
     }
     const reno = F.renovationInfo(fid);
     if (reno) {

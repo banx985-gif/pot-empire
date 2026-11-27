@@ -280,6 +280,15 @@
       if (!d) return false;
       scene.spotDrag = null;
       const m = scene.spotMarks[d.i];
+      // Job 47: in a grow room a bench snaps into the nearest row (and column) line, so rows stay straight for the boomerang.
+      if (scene.room.kind === 'grow' && typeof m.key === 'number') {
+        const W = PE.Layout.WORLD, sepX = scene.room.box.halfW * 2 + W.walkGap;
+        const others = scene.room.spots.filter((p, i) => i !== m.key);
+        const near = (vals, v, within) => vals.reduce((b, x) => (Math.abs(x - v) < within && (b === null || Math.abs(x - v) < Math.abs(b - v)) ? x : b), null);
+        const ry = near(others.map((p) => p.y), m.y, W.rowPitch / 2);
+        const cx = near(others.map((p) => p.x), m.x, sepX / 2);
+        m.setPosition(cx === null ? m.x : cx, ry === null ? m.y : ry);
+      }
       RoomSpots.move(scene.room.id, m.key, m.x, m.y);
       PE.Dom.toast(`${typeof m.key === 'number' ? 'Spot ' + m.key : RoomSpots.SOCKET_LABEL[m.key.slice(2)] + ' socket'} moved. Tester panel: "Copy spots" to send it.`);
       scene.scene.restart(scene.sys.settings.data);

@@ -21,7 +21,8 @@ globalThis.PE.Data.lounge = {
     { id: 'MASSAGE', name: 'Massage chair', blurb: 'It hums. They love it.', unlock: 'free', w: 420, slots: { any: 0.5 }, sitFrom: 0.36, longer: 1.4 },
   ],
   // How far in front of the TV the seat stands (feet to feet), in helper heights: the most, and the least that will do.
-  gap: { most: 3.5, least: 1.6 },
+  // Job 47 (Aaron): a little chill spot, seat just in front of the TV (was 1.6 to 3.5), best about 1.25.
+  gap: { most: 1.5, least: 1.0, best: 1.25 },
   // How long they play, in real minutes (random between), and how often an idle helper goes over: about this many times
   // an hour, checked every check seconds while they're standing about.
   playMinutes: [3, 8],

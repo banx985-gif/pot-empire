@@ -29,7 +29,9 @@
     const sockets = room.sockets || {};
     const half = Math.max(tvW, seatW) / 2 + 60;
     const clash = (x, y0, y1) => {
-      for (const s of room.spots || []) if (x + half > s.x - box.halfW - 80 && x - half < s.x + box.halfW + 80 && y1 > s.y - box.up - 160 && y0 < s.y + box.down + 140) return true;
+      // A bench's body (not its hanging light, which is above everyone's heads).
+      const up = PE.Layout.WORLD.bodyUp || box.up;
+      for (const s of room.spots || []) if (x + half > s.x - box.halfW - 80 && x - half < s.x + box.halfW + 80 && y1 > s.y - up - 160 && y0 < s.y + box.down + 140) return true;
       if (room.door && Math.abs(x - room.door.x) < 700 + half && y1 > room.door.y - 900) return true;
       for (const k of [sockets['floor-floor'], sockets['counter-counter']]) if (k && Math.abs(x - k.x) < k.w / 2 + half + 60 && y1 > k.y - k.h - 200 && y0 < k.y + 200) return true;
       for (const c of room.keepClear || []) if (x + half > c.x && x - half < c.x + c.w && y1 > c.y && y0 < c.y + c.h) return true;
@@ -37,7 +39,10 @@
     };
     const on = (x, y, w) => L.onFloor(room, x, y) && L.onFloor(room, x - w / 2, y) && L.onFloor(room, x + w / 2, y);
     let best = null;
-    for (let x = left + half; x <= right - half; x += 60) {
+    // Job 47: in the chill corner (top right, kept free by tools/build_room_spots.js), as far right as it fits.
+    const C = room.chill;
+    const xFrom = C ? Math.max(left, C.x0) + half : left + half, xTo = C ? Math.min(right, C.x1) - half : right - half;
+    for (let x = xFrom; x <= xTo; x += 60) {
       // The TV's feet: the first row of floor at the back, a little in from the wall.
       let ty = null;
       for (let y = top + 40; y < bottom; y += 30) if (on(x, y, tvW)) { ty = y + 30; break; }
@@ -46,9 +51,8 @@
         const sy = ty + gap * H();
         if (!on(x, sy, seatW) || !on(x, sy + 60, seatW * 0.6)) continue;
         if (clash(x, ty - 120, sy + 80)) continue;
-        const score = gap * 10 - Math.abs(x - cx) / 2000;
+        const score = C ? x / 100 - Math.abs(gap - (D().gap.best || gap)) * 40 : gap * 10 - Math.abs(x - cx) / 2000;
         if (!best || score > best.score) best = { x, ty, sy, gap, score };
-        break;
       }
     }
     if (!best) return null;
@@ -195,7 +199,8 @@
     plan, SEAT_DEPTH, BEHIND_SEAT, TvScreen,
     // Works out the room's lounge before the props are placed, so they keep out of its way.
     prepare(scene) {
-      const setup = !scene.testOverride && PE.App.g.lounge.in(scene.fid);
+      // A test room (checks and pictures) has one only if the test asks for it: test.lounge = { tv, seat }.
+      const setup = scene.testOverride ? scene.testOverride.lounge || null : PE.App.g.lounge.in(scene.fid);
       scene.lounge = setup ? plan(scene.room, setup) : null;
       scene.loungeMissing = !!setup && !scene.lounge;   // placed, but the room has no space for it
       // Is there room for one at all (the smallest seat and TV)? The Lounge button only shows where there is.

@@ -28,6 +28,10 @@
   // The flick: how fast a finger has to be going to throw the tool on (page pixels a millisecond), how far it can fly,
   // and how far apart along a swipe it checks for plants (so a fast swipe can't skip one).
   const THROW_SPEED = 0.45, THROW_MS = 380, THROW_MAX = 620, STEP = 18;
+  // Job 47: the Peace Boomerang is the upgrade that reaches a whole row of benches: up to a full row at the biggest room
+  // (5 benches, in room units, so zooming doesn't change it), 4x a normal throw for the same flick, and its loop hugs
+  // the line it was thrown along (out along the row and back), instead of swinging wide.
+  const BOOMERANG = { reachBenches: 5.3, speedX: 4, sideWorld: 40, maxMs: 1500 };   // sideWorld: its loop's width, in room units
   const scene = () => { const s = PE.App.game.scene.getScene('garage'); return s && s.scene.isActive() && s.ready ? s : null; };
   const fidNow = () => PE.App.router.current().params.fid;
   const RARITY_ORDER = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'];
@@ -235,6 +239,8 @@
     // Is this tap the one that just closed the stash? (The room ignores it.)
     swallowTap() { const yes = performance.now() < (Tools.swallowUntil || 0); Tools.swallowUntil = 0; return yes; },
     closeStash() {
+      // Job 47: done with that bench: the ones in front come back at once.
+      if (Tools.stashAt) { const s = scene(); if (s) s.workingUntil = 0; }
       if (Tools.outside) { window.removeEventListener('pointerdown', Tools.outside, true); Tools.outside = null; }
       if (Tools.hand) { Tools.hand.remove(); Tools.hand = null; }
       if (Tools.stashAt) { Tools.stashAt.box.remove(); Tools.stashAt = null; }
@@ -352,7 +358,9 @@
     },
     // Along a line, every few pixels, so a fast swipe can't skip a plant.
     cutAlong(ax, ay, bx, by) {
-      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / STEP));
+      // Job 47: checked every 40 room units (never more than STEP pixels), so zoomed far out it still can't skip a pot.
+      const step = Math.max(1.5, Math.min(STEP, 40 * Tools.pagePerWorld()));
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / step));
       for (let i = 1; i <= n; i++) Tools.cutAt(ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n);
     },
     move(e) {
@@ -393,10 +401,12 @@
       const vx = (last.x - first.x) / ms, vy = (last.y - first.y) / ms;
       const speed = Math.hypot(vx, vy);
       if (speed < THROW_SPEED || calm()) { Tools.cancel(); return; }
-      const dist = Math.min(THROW_MAX, speed * THROW_MS);
-      const ux = vx / speed, uy = vy / speed;
       const boomerang = !!Tools.tool().boomerang && !PE.App.g.tutorial.active();
-      const total = boomerang ? THROW_MS * 2 : THROW_MS;
+      const dist = boomerang ? Math.min(Tools.boomerangReach(), speed * THROW_MS * BOOMERANG.speedX) : Math.min(THROW_MAX, speed * THROW_MS);
+      const ux = vx / speed, uy = vy / speed;
+      // The boomerang's loop: a hair to the side of the line it was thrown along, so it stays on the row's plants.
+      const side = boomerang ? Tools.pagePerWorld() * BOOMERANG.sideWorld : 0;
+      const total = boomerang ? Math.min(BOOMERANG.maxMs, Math.max(THROW_MS * 2, dist * 0.9)) : THROW_MS;
       const t0 = performance.now();
       let px = last.x, py = last.y;
       Tools.flying = d;
@@ -408,8 +418,8 @@
         if (boomerang) {
           // Out and back along a loop: forward, round to the side, home again.
           const a = k * Math.PI * 2;
-          x = last.x + ux * dist * 0.5 * (1 - Math.cos(a)) - uy * dist * 0.28 * Math.sin(a);
-          y = last.y + uy * dist * 0.5 * (1 - Math.cos(a)) + ux * dist * 0.28 * Math.sin(a);
+          x = last.x + ux * dist * 0.5 * (1 - Math.cos(a)) - uy * side * Math.sin(a);
+          y = last.y + uy * dist * 0.5 * (1 - Math.cos(a)) + ux * side * Math.sin(a);
           d.angle += 38;
         } else {
           const e2 = 1 - (1 - k) * (1 - k);
@@ -428,6 +438,22 @@
       };
       requestAnimationFrame(step);
     },
+    // Page pixels for one room unit, at the camera's zoom.
+    pagePerWorld() {
+      const s = scene();
+      if (!s) return 0.1;
+      const r = s.game.canvas.getBoundingClientRect();
+      return s.cameras.main.zoom * (r.width / s.scale.width);
+    },
+    // How far the boomerang can fly, on the page: a full row of 5 benches in the room's own units, at the camera's zoom.
+    boomerangReach() {
+      const s = scene();
+      if (!s) return THROW_MAX * 3;
+      const k = Tools.pagePerWorld();
+      const bench = s.room.box.halfW * 2 + PE.Layout.WORLD.walkGap;
+      return Math.max(THROW_MAX, BOOMERANG.reachBenches * bench * k);
+    },
+    BOOMERANG,
     cancel() {
       if (!Tools.drag) return;
       Tools.drag.ghost.remove();

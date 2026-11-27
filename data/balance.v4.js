@@ -15,8 +15,10 @@ globalThis.PE.Data.balance = {
   facilities: {
     source: 'bible section 3',
     rows: [
-      { id: 'F01', name: 'Garage Grow Den', mode: 'Grow', stations: 3, playerLevel: 1 },
-      { id: 'F02', name: 'Backstreet Warehouse', mode: 'Grow', stations: 6, playerLevel: 3 },
+      // Job 47 (Aaron, 27 Nov): a small room holds 4 setups, +2 per room upgrade, so the garage and the warehouse go to 8
+      // (were 3 and 6). The rooms in data/room_spots.js hold 4 / 6 / 8.
+      { id: 'F01', name: 'Garage Grow Den', mode: 'Grow', stations: 8, playerLevel: 1 },
+      { id: 'F02', name: 'Backstreet Warehouse', mode: 'Grow', stations: 8, playerLevel: 3 },
       { id: 'F03', name: 'Hippie Greenhouse', mode: 'Grow', stations: 9, playerLevel: 8 },
       { id: 'F04', name: 'Corner Dispensary', mode: 'Retail', stations: 6, playerLevel: 12 },
       { id: 'F05', name: 'Processing Factory', mode: 'Factory', stations: 5, playerLevel: 17 },
@@ -290,8 +292,11 @@ globalThis.PE.Data.balance = {
   facilityEconomy: {
     source: 'STAND-IN, tuned by tools/balance_sim.js. Bible: slots at even local milestones, R1/R2/R3 at 25/60/100%.',
     rows: {
-      F01: { startStations: 2, cost: 0, valueMult: 1, upgradeScale: 1, stationCostBase: 150, localTarget: 60 },
-      F02: { startStations: 1, cost: 300, valueMult: 1.4, upgradeScale: 1.4, stationCostBase: 800, localTarget: 240 },
+      // Job 47: the garage and warehouse hold 8 benches now. Their slots open at set amounts of local XP (stationXp, one per
+      // slot after the starting ones): the first ones exactly when they used to, the new ones spread over the first three
+      // weeks, so the extra benches don't rush the first month (checked with tools/balance_sim.js).
+      F01: { startStations: 2, cost: 0, valueMult: 1, upgradeScale: 1, stationCostBase: 150, localTarget: 60, stationXp: [30, 30000, 90000, 160000, 230000, 300000] },
+      F02: { startStations: 1, cost: 300, valueMult: 1.4, upgradeScale: 1.4, stationCostBase: 800, localTarget: 240, stationXp: [40, 80, 120, 160, 200, 150000, 300000] },
       F03: { startStations: 1, cost: 6000, valueMult: 2, upgradeScale: 2, stationCostBase: 5000, localTarget: 700 },
       F04: { startStations: 2, cost: 40000, valueMult: 1, upgradeScale: 1, stationCostBase: 15000, localTarget: 300 },
       F05: { startStations: 1, cost: 250000, valueMult: 1, upgradeScale: 1, stationCostBase: 120000, localTarget: 300 },

@@ -12,6 +12,7 @@
   const ROOM_BRIGHT = 1.14, POOL_COLOUR = 0xffd896, POOL_ON = 0.42, POOL_OFF = 0.22;
   const { WORLD } = PE.Layout;
   const FONT = 'system-ui, sans-serif';
+  const SEE_THROUGH = 0.35;   // job 47: how see-through the benches in front of the one you're working on go
   const { Layout } = PE;
   const LOOK = Math.sin((WORLD.lookDown * Math.PI) / 180);
 
@@ -75,7 +76,13 @@
       // Job 39: the room tone (the fan and the lights' hum), very quiet, only while a grow room is showing.
       PE.Sound.setGrowRoom(true);
       this.events.on('wake', () => PE.Sound.setGrowRoom(true));
+      // Job 47: the see-through benches (applyFade), just around the drawing of each frame.
+      const fadeOn = () => this.applyFade(true), fadeOff = () => this.applyFade(false);
+      this.game.events.on('prerender', fadeOn);
+      this.game.events.on('postrender', fadeOff);
       this.events.once('shutdown', () => {
+        this.game.events.off('prerender', fadeOn);
+        this.game.events.off('postrender', fadeOff);
         PE.Sound.setGrowRoom(false);
         window.removeEventListener('pointerdown', skip, true);
         this.unsub();
@@ -420,22 +427,34 @@
         const q = this.room.stations[this.ghost], F = this.room.foot;
         if (wx > q.x + F.l && wx < q.x + F.r && wy > q.y + F.t - 200 && wy < q.y + F.b) return { ghost: true };
       }
-      for (let si = owned - 1; si >= 0; si--) {
+      // Job 47: benches stand in rows, so a bench's tall outline reaches up over the row behind it. Pots come first, front
+      // bench first, so a pot on a back bench can be touched through the frame in front; then a bench's frame, light etc.
+      const inBox = (si) => { const pos = this.room.stations[si]; return Math.abs(wx - pos.x) <= box.halfW && wy >= pos.y - box.up && wy <= pos.y + box.down; };
+      const order = [...Array(owned).keys()].sort((a, b) => this.room.stations[b].y - this.room.stations[a].y || b - a);
+      for (const si of order) {
+        if (!inBox(si)) continue;
         const pos = this.room.stations[si];
         const st = this.stationData(si);
-        if (Math.abs(wx - pos.x) > box.halfW) continue;
-        if (wy < pos.y - box.up || wy > pos.y + box.down) continue;
         // Front pots are nearest the camera, so they're checked first.
         const face = this.faceOf(si);
-        const order = st.pots.map((_, pi) => pi).sort((a, b) => Layout.slotY(PE.Data, st.model, b, face) - Layout.slotY(PE.Data, st.model, a, face));
-        for (const pi of order) {
+        const pots = st.pots.map((_, pi) => pi).sort((a, b) => Layout.slotY(PE.Data, st.model, b, face) - Layout.slotY(PE.Data, st.model, a, face));
+        for (const pi of pots) {
           const at = Layout.potAt(PE.Data, st.model, pi, face);
           const ax = pos.x + at.x, ay = pos.y + at.y;
           // A far pot on a sideways bench is smaller and closer to its neighbours, so its touch area is too.
           const half = at.k < 1 ? 70 * at.k : WORLD.potSpacing / 2;
           if (Math.abs(wx - ax) <= half && wy <= ay + 56 * at.k && wy >= ay - (at.k < 1 ? 60 : 240) * at.k) return { si, pi };
         }
-        return { si, pi: null, part: this.partAt(st, pos, wx, wy, face) };
+      }
+      for (const si of order) {
+        if (!inBox(si)) continue;
+        const pos = this.room.stations[si];
+        const st = this.stationData(si);
+        const face = this.faceOf(si);
+        // Above a bench's beam it's only its light and cables: anything else there belongs to the bench behind.
+        const part = this.partAt(st, pos, wx, wy, face);
+        if (!part && wy < pos.y - WORLD.bodyUp && order.some((b) => b !== si && inBox(b) && this.room.stations[b].y < pos.y)) continue;
+        return { si, pi: null, part };
       }
       return null;
     }
@@ -457,6 +476,8 @@
       if (this.testOverride) return;
       if (PE.GrowTools.swallowTap()) return;
       const g = this.g;
+      // Job 47: whatever bench was touched is the one being worked on, for a moment (the ones in front go see-through).
+      if (hit && hit.si !== undefined && !hit.ghost) this.working(hit.si);
       // The pump and Spray! work at once: you tap the pump again and again.
       if (hit && (hit.pump || hit.spray)) { this.tapPump(hit); return; }
       // A ripe plant is picked at once. Anything else waits a moment, in case it's the first of a double-tap.
@@ -738,10 +759,14 @@
       // They walk on the open floor, in the gaps: never across a setup, or the spot of one still to come, and not in the strip
       // just behind one either (they're drawn in front, so it would look like walking through it).
       const spots = R.stations.slice(0, Math.max(this.open, this.stationCount()));
-      const blocked = (x, y) => spots.some((q) => x > q.x - box.halfW - 30 && x < q.x + box.halfW + 30 && y > q.y - box.up + 250 && y < q.y + box.down + 40) || PE.RoomProps.blocks(this.roomProps, x, y) || PE.Lounge.blocks(this, x, y);
+      // Job 47: benches stand in rows with walking lanes between them. A bench blocks its floor (and a little round it);
+      // a helper in the lane behind a row is drawn behind that row (depthAt), so it never looks like walking through it.
+      const F = R.foot || { t: -60, b: 480 };
+      const blocked = (x, y) => spots.some((q) => x > q.x - box.halfW - 30 && x < q.x + box.halfW + 30 && y > q.y + F.t - 60 && y < q.y + box.down + 40) || PE.RoomProps.blocks(this.roomProps, x, y) || PE.Lounge.blocks(this, x, y);
       this.walkWorld = R.picture ? PE.RoomArt.floorWorld(R, blocked, { ...opts, step: 80 }) : null;
       const world = this.walkWorld;
       if (!world || !world.spots.length) { this.helperLife = false; return; }
+      world.depthAt = (x, y) => this.laneDepth(x, y, spots);
       world.plantFor = (e, wilted) => this.plantForBudz(e, wilted);
       world.plantLook = (e) => this.plantForHaze(e);
       // Job 26: the lounge. In a room with a sofa, now and then all three helpers come in (a rare treat: all three on it).
@@ -753,6 +778,16 @@
         && !PE.Dom.isTouching() && !(PE.GrowTools && (PE.GrowTools.drag || PE.GrowTools.stashAt))
         && !(PE.HelperUI && PE.HelperUI.now) && !(PE.ChestReveal && PE.ChestReveal.now);
       this.helperLife = new PE.HelperLife.Life(this, world);
+    }
+    // Job 47: a helper standing at (x, y) in the lane just behind a bench (its tall parts rise over that spot) is drawn behind
+    // that bench: just under the bench's back depth. Anywhere else: null (the normal, in front of everything).
+    laneDepth(x, y, spots) {
+      const box = this.room.box;
+      let d = null;
+      for (const q of spots) {
+        if (Math.abs(x - q.x) < box.halfW + 200 && y < q.y - 60 && y > q.y - box.up) { const dq = q.y - 481; if (d === null || dq < d) d = dq; }
+      }
+      return d;
     }
     // For Budz: the way to a spot just behind a plant, a little further up the screen than its pot, and how deep to draw him
     // on each stretch so the plant is in front of him. A thirsty or wilted plant if wilted, otherwise a growing one.
@@ -847,8 +882,69 @@
       this.seenWilted = wilted;
       this.seenRipe = ripe;
     }
+    // ---- Job 47: benches in front go see-through while you work on one behind them --------------------------------------
+    // The bench being worked on: the seed list is open on it, its menu is open, or it was touched a moment ago (watering,
+    // picking, its pump). null when nothing is.
+    focusStation() {
+      const T = PE.GrowTools && PE.GrowTools.stashAt;
+      if (T && T.fid === this.fid) return T.si;
+      const r = PE.Dom.panelRoute;
+      if (r && r.params && r.params.si !== undefined && (!r.params.fid || r.params.fid === this.fid)) return Number(r.params.si);
+      if (this.workingSi !== undefined && this.workingSi !== null && performance.now() < (this.workingUntil || 0)) return this.workingSi;
+      return null;
+    }
+    working(si) { this.workingSi = si; this.workingUntil = performance.now() + 3500; }
+    // Which benches stand in front of bench si and over it on screen.
+    inFrontOf(si) {
+      const a = this.room.stations[si], box = this.room.box;
+      const out = [];
+      if (!a) return out;
+      this.stationViews.forEach((v, b) => {
+        const p = this.room.stations[b];
+        if (b !== si && p && p.y > a.y + 1 && Math.abs(p.x - a.x) < box.halfW * 1.6 && p.y - box.up < a.y + box.down) out.push(b);   // its light and frame reach up over some of this one
+      });
+      return out;
+    }
+    // Each bench's see-through amount glides towards its target: 0.35 in front of the one being worked on, 1 otherwise.
+    stepFade(dt) {
+      const f = this.focusStation();
+      const front = f === null ? [] : this.inFrontOf(f);
+      this.fadeK = this.fadeK || new Map();
+      this.stationViews.forEach((v, si) => {
+        const want = front.includes(si) ? SEE_THROUGH : 1;
+        const now = this.fadeK.has(si) ? this.fadeK.get(si) : 1;
+        const next = this.calm() ? want : now + Math.sign(want - now) * Math.min(Math.abs(want - now), dt * 4);
+        if (next >= 0.999 && want === 1) this.fadeK.delete(si); else this.fadeK.set(si, next);
+      });
+    }
+    // Every picture of a bench (frame, light, cables, pots, plants, its pump, its name).
+    viewObjects(v) {
+      const out = [...v.parts, ...v.texts];
+      for (const pv of v.pots) for (const o of [pv.tray, pv.lip, pv.back, pv.shadow, pv.light, pv.img, pv.logo, pv.logoBg, pv.fx, pv.glow, pv.halo, pv.seedIcon]) if (o) out.push(o);
+      if (v.pump && v.pump.g) out.push(v.pump.g);
+      if (v.pump && v.pump.img) out.push(v.pump.img);
+      return out;
+    }
+    // Just before the frame is drawn the faded benches get their see-through; straight after, everything is put back, so the
+    // room's own code (glows, sprays, tweens) never sees the faded numbers.
+    applyFade(on) {
+      if (!this.fadeK || !this.fadeK.size || !this.sys.isActive()) { this.fadeSaved = null; return; }
+      if (on) {
+        this.fadeSaved = [];
+        this.fadeK.forEach((k, si) => {
+          const v = this.stationViews.get(si);
+          if (!v) return;
+          for (const o of this.viewObjects(v)) { if (!o.scene) continue; this.fadeSaved.push([o, o.alpha]); o.setAlpha(o.alpha * k); }
+        });
+      } else if (this.fadeSaved) {
+        for (const [o, a] of this.fadeSaved) if (o.scene) o.setAlpha(a);
+        this.fadeSaved = null;
+      }
+    }
+
     update(time, delta) {
       if (!this.ready) return;
+      this.stepFade(Math.min(0.1, (delta || 16) / 1000));
       PE.SprayAnim.stepAll(this, Math.min(0.1, (delta || 16) / 1000));
       this.stepHalos(time);
       this.stepPotLights(time);
@@ -1085,11 +1181,21 @@
         this.part(v, `M${m}-BADGE`, pos.x + M.badge.x, pos.y + M.badge.y, badge.w, badge.h, pos.y + 200);
       }
 
-      // Overhead: light from the rail, sprinkler just under it, spray from there down to the pots.
+      // Overhead (job 46): the light hangs from the roof on two cables, clear above the bench; the sprinkler is clamped
+      // under the bench's top beam and its spray runs from there down to the pots. Nothing hangs off the light.
       const O = Layout.overhead(D, m, L.lights, L.sprinkler, face);
       this.part(v, `M${m}-SPR-${L.sprinkler}`, pos.x + O.x, pos.y + O.sprTop, O.S.w, O.S.h, back + 1, 0.5, 0);
       v.light = this.part(v, O.L.id, pos.x + O.x, pos.y + O.lightTop, O.L.w, O.L.h, back + 2, 0.5, 0);
       if (M.flip) v.light.setFlipX(true);
+      v.cables = this.add.graphics().setDepth(back + 1.5);
+      const CW = Layout.WORLD.cableWidth, roofY = 0;   // the top of the room picture
+      for (const c of O.cables) {
+        const cx = pos.x + c.x, cy = pos.y + c.y;
+        v.cables.fillStyle(0x1d0f33, 1).fillRect(cx - CW / 2, roofY, CW, cy - roofY);
+        v.cables.fillStyle(0x7a6896, 0.9).fillRect(cx - CW / 2 + 1.5, roofY, 1.5, cy - roofY);   // a thin shine down one side
+      }
+      v.cables.cableTops = O.cables.map((c) => ({ x: pos.x + c.x, y: pos.y + c.y, roofY }));
+      v.parts.push(v.cables);
       // The light's cone: on only while something's growing.
       v.cone = this.add.image(pos.x + O.x, pos.y + O.lightBottom - 30, 'room-cone').setOrigin(0.5, 0).setDisplaySize(900, Math.max(200, -O.lightBottom + 10)).setDepth(pos.y + 206).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.4).setVisible(false);
       v.cone.wantVisible = false;

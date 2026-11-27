@@ -166,6 +166,7 @@
       let go = this.world.speed * dt;
       // The last stretch up to a plant is behind it; the first stretch back is too.
       if (P.depths && P.depths[P.i] !== undefined) e.actor.setBehind(P.depths[P.i]);
+      else if (this.world.depthAt) e.actor.setBehind(this.world.depthAt(e.actor.x, e.actor.y));   // job 47: in a lane between rows, behind the row in front
       while (go > 0 && P.i < P.pts.length - 1) {
         const [ax, ay] = P.pts[P.i], [bx, by] = P.pts[P.i + 1];
         const len = Math.hypot(bx - ax, by - ay) || 1;
@@ -189,7 +190,7 @@
       if (e.state === 'chat' || e.state === 'call' || e.state === 'lounge') return;
       e.arrive = null;
       e.busyDone = null;
-      e.actor.setBehind(null);
+      e.actor.setBehind(this.world.depthAt ? this.world.depthAt(e.actor.x, e.actor.y) : null);
       e.state = 'idle';
       e.wait = rand(...T.idle);
       // Job 19B: smoking is one of their idles, not the only one. Otherwise they stand easy (a gentle bob).

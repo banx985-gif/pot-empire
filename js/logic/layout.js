@@ -18,6 +18,10 @@
     trayWidth: 165,
     lightHeight: [190, 220, 240, 260, 280, 300],
     lightMaxWidth: 640,
+    lightClear: 34,        // job 46: the gap between the light's bottom and the top of the bench's beam
+    cableSpread: 0.26,     // job 46: the roof cables meet the light this far either side of its middle (share of its width)
+    cableWidth: 10,        // job 46: the cables' thickness, about the art's outline weight
+    clampInto: 6,          // job 46: the sprinkler's top tucks this far into the beam's underside
     sprinklerHeight: [110, 120, 130, 140, 150, 160],
     sprinklerMaxWidth: 560,
     computerWidth: [110, 130, 150, 170, 190, 210],
@@ -31,6 +35,12 @@
     labelBelow: 60,        // the name sign under the bench
     fxHeadroom: 16,        // sparkles / rainbow reaching above a plant
     gapX: 220,             // clear floor between neighbouring whole setups: wide, as Aaron asked
+    // Job 47: grow rooms put their benches in straight rows (tools/build_room_spots.js).
+    walkGap: 320,          // floor between two benches in a row: a helper's shoulders and a bit
+    rowPitch: 1250,        // one row to the next, middle hole to middle hole: the back row's pots just clear the front row's beam, and about 700 of floor between them
+    bodyUp: 900,           // how high a bench's body reaches above its middle hole (frame and beam, not the hanging light)
+    chillW: 1250,          // the chill corner (top right, for the lounge): how wide
+    chillD: 1500,          // and how far forward from the back wall
     gapZ: 180,
     margin: 90,
     wallHeight: 180,
@@ -224,15 +234,70 @@
     return { x: at.x, y: at.y, k: at.k, bottom, top: bottom - size.h, rim: bottom - size.h * (1 - WORLD.rimAt), w: size.w, h: size.h, front: bottom };
   }
 
-  // The light hangs from the rail, the sprinkler just under it, and the spray runs from there to the pots.
+  // Job 46 (Aaron, said twice): the grow light hangs from the ROOF on two cables, clear above the bench; the sprinkler
+  // is clamped under the bench's top beam, centred over the pots, and its spray runs from there down to the plants.
+  // Nothing hangs off the light. The bench pictures' real top edges are measured (data/hydro_outline.js), so the light
+  // sits just above the beam wherever it is under the light, and never overlaps the bench picture.
+  const outlineOf = (data, id) => (data.hydroOutline || {})[id] || null;
+  // A frame picture row in world units from the middle hole (the frame is drawn in three slices, the middle one stretched).
+  function frameRowY(F, row) {
+    const [b0, b1] = F.slices;
+    if (row <= b0) return F.y + row * F.s;
+    if (row <= b1) return F.y + F.topH + ((row - b0) * F.midH) / Math.max(1, b1 - b0);
+    return F.y + F.topH + F.midH + (row - b1) * F.s;
+  }
+  // The highest solid point of the bench picture between x0 and x1 (world units from the middle hole).
+  function frameTopBetween(data, M, x0, x1) {
+    const O = outlineOf(data, M.frameId);
+    const F = M.frame;
+    if (!O) return F.y;
+    const pxW = O.size[0];
+    let best = Infinity;
+    O.top.forEach((row, b) => {
+      if (row === null) return;
+      const c0 = (b * pxW) / O.bins, c1 = ((b + 1) * pxW) / O.bins;
+      const xa = M.flip ? F.x + (pxW - c1) * F.s : F.x + c0 * F.s;
+      const xb = xa + (c1 - c0) * F.s;
+      if (xb < x0 || xa > x1) return;
+      best = Math.min(best, frameRowY(F, row));
+    });
+    return best === Infinity ? F.y : best;
+  }
+  // How far down a picture's first solid pixel is at a share of its width (0 = left edge), as a share of its height.
+  function topAt(data, id, share) {
+    const O = outlineOf(data, id);
+    if (!O) return 0;
+    const b = Math.max(0, Math.min(O.bins - 1, Math.floor(share * O.bins)));
+    for (let d = 0; d < O.bins; d++) {
+      for (const k of [b - d, b + d]) if (k >= 0 && k < O.bins && O.top[k] !== null) return O.top[k] / O.size[1];
+    }
+    return 0;
+  }
+  // The highest solid row of a picture, as a share of its height (its transparent margin at the top).
+  function topMargin(data, id) {
+    const O = outlineOf(data, id);
+    if (!O) return 0;
+    const rows = O.top.filter((r) => r !== null);
+    return rows.length ? Math.min(...rows) / O.size[1] : 0;
+  }
   function overhead(data, m, lights, sprinkler, face) {
     const M = model(data, m, face);
     const L = piece(data, m, 'LGT', lights, face), S = piece(data, m, 'SPR', sprinkler);
-    const lightTop = M.hang.y - 8;
-    const lightBottom = lightTop + L.h;
-    const sprTop = lightBottom - 14;
+    const x = M.hang.x;
+    // The sprinkler: its top clamped to the underside of the beam (a hair into it, so it looks fixed on).
+    const sprTop = M.hang.y - topMargin(data, `M${m}-SPR-${sprinkler}`) * S.h - WORLD.clampInto;
     const sprBottom = sprTop + S.h;
-    return { x: M.hang.x, lightTop, lightBottom, sprTop, sprBottom, L, S };
+    // The light: its bottom clear of the bench picture everywhere under it.
+    const beamTop = frameTopBetween(data, M, x - L.w / 2, x + L.w / 2);
+    const lightBottom = beamTop - WORLD.lightClear;
+    const lightTop = lightBottom - L.h;
+    // The two roof cables start where the light's own outline is, a little in from each side.
+    const flip = M.flip ? -1 : 1;
+    const cables = [-1, 1].map((side) => {
+      const share = 0.5 + side * flip * WORLD.cableSpread;
+      return { x: x + side * WORLD.cableSpread * L.w, y: lightTop + topAt(data, L.id, share) * L.h + 4 };
+    });
+    return { x, lightTop, lightBottom, sprTop, sprBottom, L, S, beamTop, cables };
   }
 
   // The most any model can ever take up, around its middle hole, whichever way it faces.
@@ -253,6 +318,7 @@
     }
     const O = overhead(data, m, 6, 6, face);
     l = Math.min(l, O.x - O.L.w / 2); r = Math.max(r, O.x + O.L.w / 2);
+    t = Math.min(t, O.lightTop);   // job 46: the light now hangs above the bench
     const cmp = piece(data, m, 'CMP', 6), base = piece(data, m, 'BASE');
     const half = Math.max(cmp.w, base.w) / 2;
     r = Math.max(r, M.computer.x + half);
@@ -336,7 +402,7 @@
     for (const [name, s] of Object.entries(r.sockets || {})) sockets[name] = moved['s:' + name] ? { ...s, x: Math.round(moved['s:' + name][0]), y: Math.round(moved['s:' + name][1]) } : { ...s };
     return {
       id, fid, size, kind: r.kind, w: r.w, h: r.h, scale: r.scale, picture: `ROOM-${id}`, pictureSize: r.picture,
-      floor: r.floor, counter: r.counter, door: r.door, keepClear: r.keepClear || [], sockets,
+      floor: r.floor, counter: r.counter, door: r.door, keepClear: r.keepClear || [], sockets, chill: r.chill || null,
       spots, stations: spots.map((p) => ({ x: p.x, y: p.y })), box, foot: FOOT[spots[0] ? spots[0].type : 'setup'],
     };
   }
