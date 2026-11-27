@@ -820,7 +820,7 @@
       const here = g.map.districts().find((d) => d.id === g.map.current());
       const waiting = g.map.districts().some((d) => d.id !== here.id && g.map.isUnlocked(d.id) && g.map.needsYou(d.id));
       const menu = PE.MapMenu || [];
-      const side = menu.map((m) => `<button class="map-side-btn${m.locked && m.locked() ? ' locked' : ''}" data-act="menu:${m.id}" aria-label="${m.label}"><span>${PE.Dom.icon(m.icon, 28)}</span><small>${m.label}</small>${m.dot && m.dot() ? PE.Dom.icon('STA-03', 16, 'side-alert') : ''}</button>`).join('');
+      const side = menu.map((m) => `<button class="map-side-btn${m.locked && m.locked() ? ' locked' : ''}" data-act="menu:${m.id}" aria-label="${m.label}"><span>${PE.Dom.icon(m.iconFull && m.dot && m.dot() ? m.iconFull : m.icon, 28)}</span><small>${m.label}</small>${m.dot && m.dot() ? PE.Dom.icon('STA-03', 16, 'side-alert') : ''}</button>`).join('');
       // On a narrow screen the column folds into this one button (job 21). It carries a "!" if any inside has one.
       const anyDot = menu.some((m) => m.dot && m.dot());
       const fold = `<button class="map-side-btn map-side-fold" data-act="sideFold" aria-label="More"><span class="fold-open"><i class="fold-bars"><b></b><b></b><b></b></i></span><span class="fold-x">×</span>${anyDot && !PE.MapBar.open ? PE.Dom.icon('STA-03', 16, 'side-alert') : ''}</button>`;

@@ -258,7 +258,8 @@
     actions: { show(c) { PE.App.router.replace('artList', { show: c }); } },
   };
   if (typeof location !== 'undefined' && /[?&]artlist\b/.test(location.search)) {
-    const go = () => { if (PE.App && PE.App.router && PE.App.router.current()) PE.App.router.go('artList', {}); else setTimeout(go, 500); };
+    // Once past the title screen (job 43: opened over the title or the opener video, the game never reached a room).
+    const go = () => { if (PE.App && PE.App.router && PE.App.router.current() && PE.App.game && ['garage', 'empire'].some((k) => PE.App.game.scene.isActive(k))) PE.App.router.go('artList', {}); else setTimeout(go, 500); };
     setTimeout(go, 1500);
   }
   // It's in the art list too (?artlist).

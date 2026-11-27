@@ -49,7 +49,7 @@
   function piggyCard() {
     const P = g().piggy;
     const pct = Math.round((P.gems() / P.cap()) * 100);
-    return `<div class="item shop-row piggy-row"><div class="grow"><b>${icon('CUR-02', 20)} Piggy bank: ${P.gems()} / ${P.cap()} gems</b>
+    return `<div class="item shop-row piggy-row"><div class="grow"><b>${icon(P.full() ? 'PIGGY-02' : 'PIGGY-01', 26)} Piggy bank: ${P.gems()} / ${P.cap()} gems</b>
       <small>Fills as you buy buildings and upgrades. Smash it to take every gem inside.</small><div class="bar"><i style="width:${pct}%"></i></div></div>
       ${P.canSmash() ? buyBtn('piggy_bank', `Smash ${aud('piggy_bank')}`) : `<span class="tag">From ${PE.Data.balance.moneyPass.piggy.minToSmash}</span>`}</div>`;
   }
@@ -92,7 +92,7 @@
     const game = g(), B = game.boost;
     const on = B.active();
     const ad = Store().adButton('incomeBoost', `Watch an ad: income x${B.mult()} for ${Math.round(B.adMs() / 60000)} minutes`);
-    return `<div class="boost-card ${on ? 'on' : ''}"><b>${icon('STA-05', 24)} Income x${B.mult()}</b>
+    return `<div class="boost-card ${on ? 'on' : ''}"><b>${icon('BOOST-01', 28)} Income x${B.mult()}</b>
       <small>${on ? `Running: ${mmss(B.leftMs())} left (up to ${Math.round(B.capMs() / 60000)} minutes stacked)` : 'Doubles cash from harvests and shop sales while you play. Not on time away.'}</small>
       ${ad || (Store().adsOn() ? `<small class="muted">${game.ads.left('incomeBoost') ? 'Full: it can\'t stack any higher right now.' : 'No more free boosts today.'}</small>` : '')}</div>`;
   }
@@ -155,8 +155,8 @@
       const game = g();
       if (game.tutorial.active() || game.state.player.level < 3) return '';
       const B = game.boost;
-      if (B.active()) return `<button class="boost-chip on" data-act="boost">${icon('STA-05', 18)}x${B.mult()} ${mmss(B.leftMs())}</button>`;
-      if (Store().adsOn() && game.ads.canOffer('incomeBoost')) return `<button class="boost-chip" data-act="boost">${icon('STA-05', 18)}x${B.mult()} free</button>`;
+      if (B.active()) return `<button class="boost-chip on" data-act="boost">${icon('BOOST-01', 20)}x${B.mult()} ${mmss(B.leftMs())}</button>`;
+      if (Store().adsOn() && game.ads.canOffer('incomeBoost')) return `<button class="boost-chip" data-act="boost">${icon('BOOST-01', 20)}x${B.mult()} free</button>`;
       return '';
     },
   };
@@ -183,13 +183,13 @@
     render() { return `${piggyCard()}<p class="muted">The gems inside are only yours once you smash it. It keeps filling up to ${g().piggy.cap()}.</p>`; },
     actions: { buy: (id) => Store().buy(id) },
   };
-  if (PE.MapMenu) PE.MapMenu.push({ id: 'piggy', label: 'Piggy', icon: 'CUR-02', dot: () => g().piggy.full() });
+  if (PE.MapMenu) PE.MapMenu.push({ id: 'piggy', label: 'Piggy', icon: 'PIGGY-01', iconFull: 'PIGGY-02', dot: () => g().piggy.full() });
 
   // ---- Pop-up offers --------------------------------------------------------------------------------------------------------
   const POPUP = {
     starter: () => ({ title: 'Starter offer', id: 'starter_offer', html: `<p>${esc(g().purchases.product('starter_offer').text)}</p><p class="bigcash">${aud('starter_offer')}</p><p class="muted center">Once only. Ends in ${duration(Math.max(g().offers.starterLeftMs(), PE.Data.balance.moneyPass.offers.starterHours * 3600000) / 1000)}.</p>` }),
     milestone: () => ({ title: 'Nice milestone!', id: 'event_pack', html: `<p>${esc(g().purchases.product('event_pack').text)}</p><p class="bigcash">${aud('event_pack')}</p>` }),
-    piggy: () => ({ title: 'Your piggy bank is full', id: 'piggy_bank', html: `<p>${g().piggy.gems()} Rainbow Gems inside. Smash it to take them all.</p><p class="bigcash">${aud('piggy_bank')}</p>` }),
+    piggy: () => ({ title: 'Your piggy bank is full', id: 'piggy_bank', html: `<p class="center">${icon('PIGGY-02', 96)}</p><p>${g().piggy.gems()} Rainbow Gems inside. Smash it to take them all.</p><p class="bigcash">${aud('piggy_bank')}</p>` }),
   };
   PE.Offers = {
     // Each time the game is opened is a session.

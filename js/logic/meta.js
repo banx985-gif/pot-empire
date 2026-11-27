@@ -17,7 +17,7 @@
         case 'level': return state.player.level;
         case 'facilities': return g.facilities.rows.filter((r) => g.facilities.isOwned(r.id)).length;
         case 'strains': return Object.keys(state.unlockedStrains).length;
-        case 'items': return Object.keys(state.collections.owned).length;
+        case 'items': return Object.keys(state.collections.owned).length + Object.keys(state.collections.productsUnlocked || {}).length;   // job 43: products count too (282 cards + 36 products = the 318 the Collector achievement asks for)
         case 'masteryTotal': return Object.values(state.mastery).reduce((a, x) => a + x.level, 0);
         case 'prestiges': return state.prestigeHistory.length;
         case 'businessJobs': return (m().counters.deliveries || 0) + (m().counters.batches || 0);
@@ -404,6 +404,11 @@
         return t ? `Daily: ${t.text} (${Math.min(t.target, Math.round(metric(t.metric) - t.start))}/${t.target})` : null;
       },
       onCashEarned() {},
+      // Job 43: shop sales and deliveries count for their district's prestige, like harvests do.
+      onBusinessCash(fid, cash) {
+        const d = g.facilities.districtOf(fid);
+        if (d && cash > 0) m().districtEarned[d] = (m().districtEarned[d] || 0) + cash;
+      },
       onHarvest(strain, grade, offline, fid, cash) {
         const d = g.facilities.districtOf(fid);
         if (d && cash) m().districtEarned[d] = (m().districtEarned[d] || 0) + cash;

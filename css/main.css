@@ -733,6 +733,34 @@ html.fast-time #hud::after { content: 'FAST TIME: NOT SAVING'; display: block; t
 .stash-seed .seed-pack { pointer-events: none; }
 .stash-seed .seed-pack .seed-window { transform: translate(-50%, -50%) scale(1.15); }
 .stash-seed.more .more-plus { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; color: var(--lime); }
+/* Job 44: every seed reachable. Heading with the count and "+ More", rarity chips, big lime arrows at both ends of the
+   row, a "5-8 of 37" line, NEW tags, and the ends of the row fade while there's more that way. */
+#seed-stash, #shelf-stash { width: max-content; box-sizing: border-box; }
+#seed-stash .stash-head { display: flex; align-items: center; gap: 6px; }
+#seed-stash .stash-title { flex: 1; min-width: 0; }
+#seed-stash .stash-own { display: block; margin-left: 0 !important; font-size: 11.5px; }
+#ui .stash-more { flex: none; background: #c6ff3d22; color: var(--lime); border: 2px solid var(--lime); border-radius: 12px; padding: 6px 10px; font: 800 13px system-ui, sans-serif; min-height: 36px; }
+.stash-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 2px 6px; }
+.stash-chips::-webkit-scrollbar { display: none; }
+#ui .stash-chip { flex: none; background: #ffffff14; color: #fff; border: 2px solid #ffffff33; border-radius: 14px; padding: 4px 10px; font: 700 12px system-ui, sans-serif; min-height: 30px; }
+#ui .stash-chip.on { background: var(--lime); color: #1d0f33; border-color: var(--lime); }
+.stash-scroll { display: flex; align-items: stretch; gap: 4px; }
+#ui .stash-arrow { flex: none; width: 40px; min-height: 84px; border-radius: 12px; background: var(--lime); color: #1d0f33; border: none; font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center; padding: 0; box-shadow: 0 3px 0 #6f9a12; touch-action: none; transition: opacity .15s; }
+#ui .stash-arrow:active { transform: translateY(2px); box-shadow: 0 1px 0 #6f9a12; }
+#ui .stash-arrow.dim { opacity: .3; }
+.stash-arrow span { pointer-events: none; }
+.stash-fade { position: relative; flex: 1; min-width: 0; }
+.stash-fade::before, .stash-fade::after { content: ''; position: absolute; top: 0; bottom: 2px; width: 18px; pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 1; }
+.stash-fade::before { left: 0; background: linear-gradient(90deg, #2a1a47, #2a1a4700); }
+.stash-fade::after { right: 0; background: linear-gradient(270deg, #2a1a47, #2a1a4700); }
+.stash-fade.more-left::before, .stash-fade.more-right::after { opacity: 1; }
+.stash-scroll .stash-row { scrollbar-width: none; }
+.stash-scroll .stash-row::-webkit-scrollbar { display: none; }
+.stash-pos { text-align: center; font: 700 11.5px system-ui, sans-serif; color: #d8cdea; padding-top: 4px; }
+.stash-hint { text-align: center; font-size: 10.5px; color: #b9acd0; padding-top: 2px; }
+#ui .stash-seed { position: relative; }
+.stash-seed .new-tag { position: absolute; top: -2px; right: -2px; background: #ff3d8b; color: #fff; font: 900 10px system-ui, sans-serif; padding: 1px 5px; border-radius: 8px; pointer-events: none; box-shadow: 0 1px 3px #0008; }
+.new-tag.inline { position: static; display: inline-block; vertical-align: middle; background: #ff3d8b; color: #fff; font: 900 10px system-ui, sans-serif; padding: 1px 6px; border-radius: 8px; }
 .stash-hand { position: absolute; left: 0; top: 0; width: 48px; height: 48px; z-index: 9; pointer-events: none; opacity: .85; filter: drop-shadow(0 3px 6px #000a) brightness(1.4) saturate(.4); }
 .stash-hand img { width: 100%; height: 100%; }
 
@@ -962,3 +990,5 @@ button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight
 /* Job 38: the season pass's reward labels wrap on a narrow phone. */
 .season-row .tag, .season-row .btn { white-space: normal; text-align: left; max-width: 100%; line-height: 1.2; }
 .season-row .grow { min-width: 0; }
+/* Job 44: on a short phone the seed pop-up drops its hint line so it never covers the pot. */
+@media (max-height: 720px) { #seed-stash .stash-hint { display: none; } #seed-stash .stash-head { padding-bottom: 4px; } }

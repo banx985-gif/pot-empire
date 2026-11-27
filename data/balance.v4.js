@@ -277,7 +277,7 @@ globalThis.PE.Data.balance = {
   masteryTable: {
     source: 'STAND-IN for XP and rewards. Bible: permanent L1-50, rewards at L10/20/30/40/50.',
     xpFirstLevel: 30,
-    growth: 1.16,
+    growth: 1.2,             // job 43: was 1.16 (a 15-minute-a-day player mastered all 60 strains by day 58)
     rewards: {
       10: { text: 'Profile avatar unlocked, +2% sale value', saleBonus: 0.02, avatar: true },
       20: { text: '+3% grow speed', growSpeed: 0.03 },
@@ -395,6 +395,9 @@ globalThis.PE.Data.balance = {
     managerLevelBonus: 0.1,
     managerMaxLevel: 5,
     fragmentsPerLevel: 3,
+    // Job 43: Collection Tokens can buy another copy of a manager you own (counts as a duplicate, so it moves the card
+    // towards its next level and gives back the usual duplicate tokens). Price = the card's token price x this.
+    managerCopyPriceMult: 0.35,
     relicsPerDistrict: 3,
     stickersPerBusiness: 2,
     loadoutSlots: 3,

@@ -205,6 +205,24 @@
     }
 
     function isStrainUnlocked(id) { return !!state.unlockedStrains[id]; }
+    // Job 44: which strains have ever been planted, so a strain you own but never grew shows as NEW in the seed list.
+    // Made on first use. An older save didn't keep this, so it starts from what it shows was grown: mastery (from a
+    // harvest), the last strain grown in each pot, and anything in a pot now.
+    function plantedList() {
+      if (state.plantedStrains && typeof state.plantedStrains === 'object') return state.plantedStrains;
+      const out = {};
+      for (const id of Object.keys(state.mastery || {})) out[id] = true;
+      for (const f of Object.values(state.facilities || {})) {
+        for (const st of Object.values(f.stations || {})) {
+          for (const id of st.lastStrains || []) if (id) out[id] = true;
+          for (const p of st.pots || []) if (p && p.s) out[p.s] = true;
+        }
+      }
+      state.plantedStrains = out;
+      return out;
+    }
+    function everPlanted(id) { return !!plantedList()[id]; }
+    function isNewStrain(id) { return isStrainUnlocked(id) && !everPlanted(id); }
 
     function plantInto(fid, si, pi, strainId, atMs, automated) {
       const st = stationOf(fid, si);
@@ -224,6 +242,7 @@
         q: Math.max(grade, Math.round(floor), boosted),
       };
       st.lastStrains[pi] = strainId;
+      plantedList()[strainId] = true;
       return st.pots[pi];
     }
 
@@ -351,6 +370,8 @@
       serviceDue: (fid, si) => serviceDue(stationOf(fid, si), fid, si),
       hasStationFeature,
       isStrainUnlocked,
+      everPlanted,
+      isNewStrain,
       branchCost,
       modelCost,
       modelGateMet,

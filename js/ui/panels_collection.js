@@ -121,6 +121,12 @@
         else PE.App.saveGame();
       },
       un(id) { g().collections.unassignManager(id); PE.App.saveGame(); },
+      copy(id) {
+        const r = g().collections.buyCopy(id);
+        if (!r.ok) { toast(r.why === 'tokens' ? 'Not enough Collection Tokens yet' : 'This manager is at the top level'); return; }
+        toast(r.leveled ? `Level ${r.leveled}! +${r.tokens} tokens back` : `Copy added: +${r.tokens} tokens back`);
+        PE.App.saveGame();
+      },
       open(id) { PE.App.router.go('managerDetail', { id }); },
       buy: buyAction,
     },
@@ -141,7 +147,7 @@
       const here = game.state.managers.assigned[id];
       const targets = game.collections.managerTargets(id);
       return `<div class="item big"><span class="card-ph has-portrait big-face r-bg-${m.rarity}">${PE.Dom.portrait(m.id, m.name)}</span><div class="grow"><small class="r-${m.rarity}">${PE.Dom.rarityIcon(m.rarity)}${m.rarity} · ${esc(m.role)}</small><b>${esc(effectLine(m))}${esc(whenText(m))}</b><small>${esc(m.strategy)}</small></div></div>
-        ${game.collections.owns(id) ? `${cardProgress(id)}<p class="muted">Duplicates level this card up. Each level adds ${Math.round(game.B.collectionRules.managerLevelBonus * 100)}% to its effect. You also get Collection Tokens for every duplicate.</p>` : ''}
+        ${game.collections.owns(id) ? `${cardProgress(id)}<p class="muted">Duplicates level this card up. Each level adds ${Math.round(game.B.collectionRules.managerLevelBonus * 100)}% to its effect. You also get Collection Tokens for every duplicate.</p>${game.collections.copyPrice(id) !== null ? `<button class="btn wide buy" data-act="copy:${id}">${PE.Dom.icon('CUR-05', 20)}Buy a copy: ${game.collections.copyPrice(id)} Collection Tokens <small>(you have ${PE.Money.format(game.state.currencies.collectionTokens)})</small></button>` : ''}` : ''}
         <h4>Assign to</h4>
         ${targets.length ? targets.map((t) => `<div class="item" data-act="assign:${id}:${t.id}"><div class="grow"><b>${esc(t.name)}</b></div>${here === t.id ? '<span class="tag go">Here</span>' : '<span class="tag">Assign</span>'}</div>`).join('') : '<p class="muted">You don\'t own a place this manager can work yet.</p>'}
         ${here ? `<button class="btn wide plain" data-act="un:${id}">Remove from ${esc(placeName(here))}</button>` : ''}`;

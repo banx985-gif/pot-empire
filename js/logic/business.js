@@ -114,6 +114,9 @@
       const sold = have * share;
       addStock(shelf.sku, -sold);
       const cash = sold * shelfMarkup(fid, shelf);
+      // Job 43: a shop's sales count towards its district's prestige (Market Quarter has no grow rooms, so before this
+      // it could never be prestiged).
+      if (cash > 0 && g.meta && g.meta.onBusinessCash) g.meta.onBusinessCash(fid, cash);
       return cash;
     }
 
@@ -299,6 +302,7 @@
       if (reliable > 0 && PE.Rng.roll(job.txId) < reliable) cash *= 1 + E().reliableBonus;
       const paid = g.once(job.txId, () => {
         g.earn('cash', cash, 'delivery');
+        if (g.meta && g.meta.onBusinessCash) g.meta.onBusinessCash(fid, cash);
         g.facilities.addLocalXp(fid, 2);
         state.stats.deliveries += 1;
         state.stats.recentContractUntilMs = g.now() + E().recentContractSeconds * 1000;

@@ -51,13 +51,18 @@
       return Object.values(units).reduce((a, b) => a + (b || 0), 0);
     },
     jarArt(n = Tools.stash()) { return n >= JAR_FULL ? 'JAR-03' : n >= JAR_HALF ? 'JAR-02' : 'JAR-01'; },
-    // The seeds you own: every strain you've unlocked. Whatever was last grown here first, then the rarest.
+    // The seeds you own: every strain you've unlocked, none ever left out. A strain you've never planted comes first
+    // (it shows NEW, job 44), then whatever was last grown here, then the rarest.
     seeds(fid = fidNow()) {
       const g = PE.App.g;
       const last = [];
       g.grow.eachStation((f, si, st) => { if (f === fid) for (const s of st.lastStrains) if (s && !last.includes(s)) last.push(s); });
       const owned = PE.Data.strains.filter((s) => g.grow.isStrainUnlocked(s.id));
+      const fresh = (id) => (g.grow.isNewStrain ? g.grow.isNewStrain(id) : false);
       owned.sort((a, b) => {
+        const na = fresh(a.id), nb = fresh(b.id);
+        if (na !== nb) return na ? -1 : 1;
+        if (na) return RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity);
         const la = last.indexOf(a.id), lb = last.indexOf(b.id);
         if ((la >= 0) !== (lb >= 0)) return la >= 0 ? -1 : 1;
         if (la >= 0) return la - lb;
@@ -162,27 +167,64 @@
       // Job 25: the seed jar picture beside the heading, once it's drawn (tools/import_drop_in_art.js).
       const jar = PE.Data.assetRegistry.entries.find((e) => e.id === 'SEED-JAR');
       const jarPic = jar && jar.status === 'imported' ? '<img class="stash-jar" src="assets/ui/SEED-JAR.webp" alt="" draggable="false">' : '';
-      box.innerHTML = `<div class="stash-head">${jarPic}Your seeds <small>drag one onto the pot</small></div><div class="stash-row">${ids.map((id) => {
-        const s = PE.Data.strains.find((x) => x.id === id);
-        return `<button class="stash-seed" data-seed="${id}" aria-label="${PE.Dom.esc(s.name)}">${Tools.packet(id, 52)}<small class="r-${s.rarity}">${PE.Dom.esc(s.name)}</small></button>`;
-      }).join('')}<button class="stash-seed more" data-more="1" aria-label="More strains"><span class="more-plus">+</span><small>More strains</small></button></div>`;
+      // Job 44: every strain you own is in the row, nothing is ever left out. The heading says how many, NEW ones come
+      // first, the arrows (and a sideways swipe) move along the row, and the chips show just one kind.
+      const g = PE.App.g;
+      const strain = (id) => PE.Data.strains.find((x) => x.id === id);
+      const isNew = (id) => !!(g.grow.isNewStrain && g.grow.isNewStrain(id));
+      const newCount = ids.filter(isNew).length;
+      const rarities = RARITY_ORDER.slice().reverse().filter((r) => ids.some((id) => strain(id).rarity === r));
+      const chips = ['All', ...(newCount ? ['New'] : []), ...rarities];
+      if (!chips.includes(Tools.chip)) Tools.chip = 'All';
+      const chipRow = ids.length >= 6 ? `<div class="stash-chips">${chips.map((c) => `<button class="stash-chip ${c === Tools.chip ? 'on' : ''} ${c !== 'All' && c !== 'New' ? 'r-' + c : ''}" data-chip="${c}">${c === 'New' ? `New ${newCount}` : c}</button>`).join('')}</div>` : '';
+      box.innerHTML = `<div class="stash-head">${jarPic}<span class="stash-title">Your seeds <small class="stash-own">You own ${ids.length} strain${ids.length === 1 ? '' : 's'}</small></span><button class="stash-more" data-more="1" aria-label="More strains">+ More</button></div>${chipRow}<div class="stash-row">${ids.map((id) => {
+        const s = strain(id);
+        return `<button class="stash-seed ${isNew(id) ? 'is-new' : ''}" data-seed="${id}" data-rarity="${s.rarity}" aria-label="${PE.Dom.esc(s.name)}">${Tools.packet(id, 52)}<small class="r-${s.rarity}">${PE.Dom.esc(s.name)}</small>${isNew(id) ? '<b class="new-tag">NEW</b>' : ''}</button>`;
+      }).join('')}</div><div class="stash-hint">Tap a seed, or drag it up onto a pot. Swipe sideways to look along.</div>`;
       $('ui').appendChild(box);
+      const scroller = PE.Dom.stashScroller(box, box.querySelector('.stash-row'), {
+        items: '[data-seed]',
+        tap: (b) => { if (Tools.stashAt && Tools.plantSeed(b.dataset.seed, Tools.stashAt.si, Tools.stashAt.pi)) Tools.closeStash(); },
+        pick: (start, b) => {
+          Tools.begin('seed', start, { strain: b.dataset.seed });
+          // Picked up by holding still: show it straight away, so the finger knows it has it.
+          if (Tools.drag) Tools.drag.ghost.style.visibility = '';
+        },
+      });
+      const applyChip = (c) => {
+        Tools.chip = c;
+        box.querySelectorAll('.stash-chip').forEach((x) => x.classList.toggle('on', x.dataset.chip === c));
+        box.querySelectorAll('[data-seed]').forEach((b) => {
+          const show = c === 'All' || (c === 'New' ? b.classList.contains('is-new') : b.dataset.rarity === c);
+          b.style.display = show ? '' : 'none';
+        });
+        box.querySelector('.stash-row').scrollLeft = 0;
+        scroller.update();
+      };
+      if (Tools.chip !== 'All') applyChip(Tools.chip);
       // Beside the pot: above it if there's room, otherwise below; kept on the screen.
       const W = u.width, bw = Math.min(W - 16, box.offsetWidth), bh = box.offsetHeight;
       const left = Math.max(8, Math.min(W - bw - 8, at.x - u.left - bw / 2));
-      let top = at.y - u.top - at.w * 0.9 - bh - 10;
-      if (top < 90) top = at.y - u.top + at.w * 0.5 + 12;
-      top = Math.max(8, Math.min(u.height - bh - 140, top));
+      // Job 44: the pop-up is taller now, so on a short phone it must never sit on the pot it's for: above the pot
+      // under the top bar if it fits, else below it over the bottom bar's gap, else above it over the top bar.
+      const above = at.y - u.top - at.w * 0.9 - bh - 10, below = at.y - u.top + at.w * 0.5 + 12;
+      let top;
+      if (above >= 90) top = above;
+      else if (below + bh <= u.height - 140) top = below;
+      else if (above >= 8) top = above;
+      else top = below;
+      top = Math.max(8, Math.min(u.height - bh - 90, top));
       box.style.left = `${left}px`;
       box.style.top = `${top}px`;
-      Tools.stashAt = { fid, si, pi, box };
+      Tools.stashAt = { fid, si, pi, box, scroller, applyChip };
+      // The seeds themselves are handled by the row (above). Here: "+ More" and the chips.
       box.addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-seed],[data-more]');
+        const b = e.target.closest('[data-more],[data-chip]');
         if (!b) return;
         e.preventDefault();
         e.stopPropagation();
-        if (b.dataset.more) { Tools.closeStash(); PE.App.openPanel('strainPicker', { fid, si, pi }); return; }
-        Tools.begin('seed', e, { strain: b.dataset.seed });
+        if (b.dataset.chip) { applyChip(b.dataset.chip); return; }
+        Tools.closeStash(); PE.App.openPanel('strainPicker', { fid, si, pi });
       });
       // Tap anywhere else to close it.
       // That tap only closes it: the room doesn't also act on it.

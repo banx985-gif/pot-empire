@@ -196,6 +196,21 @@
         return { ok: true };
       },
 
+      // Job 43: another copy of a manager you own, for Collection Tokens. Before this, duplicates only came from chests,
+      // so a manager's top level was out of reach for decades. null when it can't be bought (not owned, or at the top).
+      copyPrice(id) {
+        const it = all.get(id);
+        const m = state.managers.owned[id];
+        if (!it || it.category !== 'manager' || !m || m.level >= T().managerMaxLevel) return null;
+        return Math.round(it.duplicateConversion.shopPrice * (T().managerCopyPriceMult || 1));
+      },
+      buyCopy(id) {
+        const price = g.collections.copyPrice(id);
+        if (price === null) return { ok: false, why: 'max' };
+        if (!g.spend('collectionTokens', price, 'shop')) return { ok: false, why: 'tokens' };
+        return { ok: true, ...grant(id) };
+      },
+
       // ---- Managers ---------------------------------------------------------------------------
       assignManager(id, target) {
         const m = all.get(id);

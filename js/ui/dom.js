@@ -366,6 +366,118 @@
     ? `<span class="logo-badge" style="width:${size}px;height:${size}px"><img src="assets/avatars/${strainId}.webp" alt="" draggable="false" loading="lazy"></span>`
     : Dom.logo(strainId, size));
 
+  // Job 44: a sideways row of things to pick (the seed stash, the shelf stash) with big arrows at both ends.
+  //   - Tapping an arrow glides the row along by about a row's width; holding it keeps going. An arrow dims at the end.
+  //   - "5-8 of 37" under the row says where you are, and the ends fade while there's more that way.
+  //   - A finger on an item: moving mostly sideways scrolls the row (it never picks the item up). Moving up or down,
+  //     leaving the pop-up, or a short press-and-hold picks it up (opts.pick). A plain tap is opts.tap.
+  // row: the row element (already in the page). opts.items: what counts as an item. opts.instant: items that act at
+  // once on touch (like the Upgrade button). Returns { update, page }.
+  Dom.stashScroller = (box, row, opts) => {
+    const HOLD_MS = 420, MOVE = 10;
+    const wrap = document.createElement('div');
+    wrap.className = 'stash-scroll';
+    row.parentNode.insertBefore(wrap, row);
+    const arrow = (dir) => {
+      const b = document.createElement('button');
+      b.className = `stash-arrow ${dir < 0 ? 'left' : 'right'}`;
+      b.setAttribute('aria-label', dir < 0 ? 'Scroll left' : 'Scroll right');
+      b.innerHTML = `<span>${dir < 0 ? '&#9664;' : '&#9654;'}</span>`;
+      b.dataset.dir = String(dir);
+      return b;
+    };
+    const L = arrow(-1), R = arrow(1);
+    const fade = document.createElement('div');
+    fade.className = 'stash-fade';
+    fade.appendChild(row);
+    wrap.append(L, fade, R);
+    const pos = document.createElement('div');
+    pos.className = 'stash-pos';
+    wrap.after(pos);
+    const items = () => [...row.querySelectorAll(opts.items)].filter((b) => b.style.display !== 'none');
+    const calm = () => !!(PE.App && PE.App.calm && PE.App.calm());
+    function update() {
+      const list = items();
+      const n = list.length;
+      const rr = row.getBoundingClientRect();
+      let a = -1, z = -1;
+      list.forEach((b, i) => {
+        const r = b.getBoundingClientRect();
+        const mid = r.left + r.width / 2;
+        if (mid >= rr.left - 1 && mid <= rr.right + 1) { if (a < 0) a = i; z = i; }
+      });
+      pos.textContent = !n ? 'Nothing here yet' : a < 0 ? `${n} in all` : a === z ? `${a + 1} of ${n}` : `${a + 1}-${z + 1} of ${n}`;
+      const max = row.scrollWidth - row.clientWidth;
+      const atStart = row.scrollLeft <= 1, atEnd = row.scrollLeft >= max - 1;
+      L.classList.toggle('dim', atStart);
+      R.classList.toggle('dim', atEnd);
+      fade.classList.toggle('more-left', !atStart);
+      fade.classList.toggle('more-right', !atEnd);
+    }
+    function page(dir) {
+      const step = Math.max(80, row.clientWidth * 0.85);
+      row.scrollBy({ left: dir * step, behavior: calm() ? 'auto' : 'smooth' });
+      setTimeout(update, calm() ? 0 : 320);
+    }
+    row.addEventListener('scroll', update, { passive: true });
+    // The arrows: one glide per tap, and again and again while held.
+    for (const b of [L, R]) {
+      b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const dir = Number(b.dataset.dir);
+        page(dir);
+        let rep = null;
+        const hold = setTimeout(() => { rep = setInterval(() => page(dir), 300); }, 380);
+        const stop = () => { clearTimeout(hold); clearInterval(rep); window.removeEventListener('pointerup', stop, true); window.removeEventListener('pointercancel', stop, true); };
+        window.addEventListener('pointerup', stop, true);
+        window.addEventListener('pointercancel', stop, true);
+      });
+    }
+    // A finger on an item: scroll, pick up, or tap.
+    row.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest(opts.items + (opts.instant ? ',' + opts.instant : ''));
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (opts.instant && b.matches(opts.instant)) { opts.tap(b); return; }
+      const start = { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY };
+      const s0 = row.scrollLeft;
+      let mode = null;
+      const done = () => {
+        clearTimeout(hold);
+        window.removeEventListener('pointermove', move, true);
+        window.removeEventListener('pointerup', up, true);
+        window.removeEventListener('pointercancel', cancel, true);
+      };
+      const pick = (ev) => { mode = 'pick'; done(); opts.pick(start, b, ev); };
+      const hold = setTimeout(() => { if (!mode) pick(null); }, HOLD_MS);
+      const move = (ev) => {
+        if (ev.pointerId !== start.pointerId) return;
+        const dx = ev.clientX - start.clientX, dy = ev.clientY - start.clientY;
+        if (!mode) {
+          if (Math.hypot(dx, dy) < MOVE) return;
+          clearTimeout(hold);
+          if (Math.abs(dy) > Math.abs(dx) * 0.7) { pick(ev); return; }
+          mode = 'scroll';
+        }
+        if (mode === 'scroll') {
+          row.scrollLeft = s0 - dx;
+          // Dragged right off the pop-up after all: that's taking the seed to a pot.
+          const r = box.getBoundingClientRect();
+          if (ev.clientY < r.top - 24 || ev.clientY > r.bottom + 24 || ev.clientX < r.left - 24 || ev.clientX > r.right + 24) pick(ev);
+        }
+      };
+      const up = (ev) => { if (ev.pointerId !== start.pointerId) return; done(); if (!mode) opts.tap(b); else update(); };
+      const cancel = (ev) => { if (ev.pointerId !== start.pointerId) return; done(); };
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('pointercancel', cancel, true);
+    });
+    requestAnimationFrame(update);
+    return { update, page, arrows: [L, R], pos };
+  };
+
   PE.Dom = Dom;
   PE.Hud = Hud;
   PE.Panels = {};

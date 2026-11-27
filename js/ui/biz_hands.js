@@ -70,6 +70,16 @@
         return `<button class="stash-seed biz-prod ${none ? 'none' : ''} ${slot.sku === p.id ? 'on' : ''}" data-sku="${p.id}" aria-label="${esc(p.name)}">${Hands.pic(p.id, 46)}<small>${esc(p.name)}</small><small class="have">${none ? 'none yet' : worth(p.have)}</small></button>`;
       }).join('')}<button class="stash-seed more" data-up="1" aria-label="Upgrade this shelf"><span class="more-plus">&#9650;</span><small>Upgrade</small></button></div>`;
       $('ui').appendChild(box);
+      // Job 44: the same row as the seed stash: arrows, and a sideways swipe scrolls instead of picking up a product.
+      Hands.scroller = PE.Dom.stashScroller(box, box.querySelector('.stash-row'), {
+        items: '[data-sku]',
+        instant: '[data-up]',
+        tap: (b) => {
+          if (b.dataset.up) { Hands.openUpgrade(fid, i); return; }
+          if (Hands.stashAt && Hands.stock(fid, i, b.dataset.sku)) Hands.closeShelf();
+        },
+        pick: (start, b) => { Hands.begin(start, b.dataset.sku, b); if (Hands.drag) Hands.drag.ghost.style.visibility = ''; },
+      });
       const at = s.spotPagePoint(i);
       const u = $('ui').getBoundingClientRect();
       const W = u.width, bw = Math.min(W - 16, box.offsetWidth), bh = box.offsetHeight;
@@ -81,14 +91,6 @@
       box.style.left = `${left}px`;
       box.style.top = `${top}px`;
       Hands.stashAt = { fid, i, box };
-      box.addEventListener('pointerdown', (e) => {
-        const b = e.target.closest('[data-sku],[data-up]');
-        if (!b) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (b.dataset.up) { Hands.openUpgrade(fid, i); return; }
-        Hands.begin(e, b.dataset.sku, b);
-      });
       Hands.outside = (e) => { if (Hands.stashAt && !Hands.stashAt.box.contains(e.target) && !Hands.drag) { Hands.closeShelf(); Hands.swallowUntil = performance.now() + 600; } };
       setTimeout(() => window.addEventListener('pointerdown', Hands.outside, true), 0);
     },

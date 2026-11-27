@@ -10,7 +10,10 @@
     render({ fid, si, pi }) {
       const game = g();
       const lvl = game.progress.level();
-      const rows = PE.Data.strains.map((s) => {
+      // Job 44: strains you own but have never planted come first, tagged NEW.
+      const isNew = (id) => !!(game.grow.isNewStrain && game.grow.isNewStrain(id));
+      const list = PE.Data.strains.filter((s) => isNew(s.id)).concat(PE.Data.strains.filter((s) => !isNew(s.id)));
+      const rows = list.map((s) => {
         const st = game.grow.strainStats(s.id);
         const open = game.grow.isStrainUnlocked(s.id);
         const levelOk = lvl >= st.unlockLevel;
@@ -19,7 +22,7 @@
         if (!open && !levelOk && st.unlockLevel > lvl + 3) return '';
         return `<div class="item ${open ? '' : 'locked'}" ${open ? `data-act="plant:${s.id}"` : ''}>
           ${strainThumb(s.id, 5, 60)}
-          ${PE.Dom.avatarPic(s.id, 38)}<div class="grow"><b>${esc(s.name)}</b><small class="r-${s.rarity}">${PE.Dom.rarityIcon(s.rarity)}${s.rarity} · ${esc(st.roleLabel)} · Mastery ${game.grow.masteryLevel(s.id)}</small>
+          ${PE.Dom.avatarPic(s.id, 38)}<div class="grow"><b>${esc(s.name)}${isNew(s.id) ? ' <span class="new-tag inline">NEW</span>' : ''}</b><small class="r-${s.rarity}">${PE.Dom.rarityIcon(s.rarity)}${s.rarity} · ${esc(st.roleLabel)} · Mastery ${game.grow.masteryLevel(s.id)}</small>
           <small>${duration(seconds)} · about ${money(value)} a harvest</small></div>
           ${open ? '<span class="tag go">Plant</span>'
     : levelOk ? `<button class="btn buy small" data-act="unlock:${s.id}">Unlock ${money(st.unlockCost)}</button>`
