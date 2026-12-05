@@ -21,7 +21,7 @@
     ['Prestige', 'Optional. Restart one district\'s equipment for Empire Shares that raise every harvest forever.'],
     ['Breaks are fine', 'Nothing dies, no streaks are lost, and there\'s no energy to wait for.'],
     ['Shops', 'Tap a shelf, then drag a product onto it. Customers walk in and buy by themselves, even while you\'re away.'],
-    ['Factory', 'Tap a machine to start a batch. When it\'s done a crate pops out: tap it to collect. Each recipe card shows what it needs.'],
+    ['Factory', 'Tap a machine to start a batch. When it\'s done the product pops out: tap it to collect. Each recipe card shows what it needs.'],
     ['Depot', 'Drag a crate onto a van to send a delivery. Tap a van to see when it\'s back.'],
     ['Map', 'Tap a building to go in. A red mark means something\'s waiting. Locked plots show their price or level on the sign.'],
     ['Events', 'One day a week is Event Day: tap Event on the map and play Bud Match for stars and weekly prizes.'],
@@ -67,7 +67,7 @@
         <button class="btn wide plain" data-act="watchIntro">Watch intro video</button>
         ${PE.HelperArt.says(PE.Data.helperSprites.screens.howToPlay, PE.Data.helperSprites.words.howToPlay, 'Leafy')}
         <button class="btn wide plain" data-act="help">${PE.Dom.icon('SYS-02', 22)}Help: how each place works</button>
-        <p class="muted" data-act="version">Build ${esc(build)} · Balance table v${g().B.tableVersion} (provisional) · Save version ${PE.SaveSchema.CURRENT_VERSION}</p>
+        <p class="muted" data-act="version">Game version: build ${esc(build)}</p>
         <p class="muted">Music and most sound effects by Aaron. A few sound effects from ESM's Vibrant Game; a spare music loop by TomMusic.</p>
         <h4>Problems?</h4>
         <p class="muted">The game keeps a small diary of what it did and any errors, on this phone only. Nothing is sent anywhere unless you send it.</p>

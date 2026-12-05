@@ -3,11 +3,11 @@
 //     Drag a product onto any shelf to stock it (or just tap it to stock the shelf you tapped). Tap anywhere else to
 //     close it.
 //   - Factory machines: tap an idle machine to start its last product again (a machine that's never made anything, or
-//     can't make it now, opens the recipe cards: a list of choices). A finished batch pops out with a bounce into a
-//     little crate beside the machine: tap the crate (or the machine) to collect it. Tap a busy machine to see how long.
+//     can't make it now, opens the recipe cards: a list of choices). A finished batch: the product itself pops out with
+//     a bounce onto the floor beside the machine (job 50, no crate): tap it (or the machine) to collect it. Tap a busy machine to see how long.
 //   - Every shelf and machine has a small upgrade tag on its top corner: one tap opens its upgrade, lit up.
-// The room itself is js/ui/biz_room.js; the rules are js/logic/business.js. Placeholder art: the crate is drawn by the
-// game (no crate picture yet), with the batch's product picture on it.
+// The room itself is js/ui/biz_room.js; the rules are js/logic/business.js. The finished product uses Aaron's own product
+// picture (no placeholder).
 (function (PE) {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => PE.Dom.esc(String(t));
@@ -178,7 +178,7 @@
       }
       PE.App.openPanel('skuPicker', { fid, i, mode: s.row.mode });
     },
-    // The crate's tapped (or the machine): the batch goes into your stock.
+    // The finished product's tapped (or the machine): the batch goes into your stock.
     collect(s, i) {
       const g = PE.App.g;
       const slot = g.business.slots(s.fid)[i];
@@ -192,19 +192,5 @@
     },
   };
 
-  // ---- The crate, in the room ----------------------------------------------------------------------------------------
-  // Drawn by the game for now: a wooden crate with the product's picture on its side.
-  Hands.crateTexture = function crateTexture(s) {
-    if (s.textures.exists('biz-crate')) return;
-    const G = s.make.graphics({ x: 0, y: 0, add: false });
-    G.fillStyle(0x000000, 0.25).fillEllipse(80, 150, 150, 22);
-    G.fillStyle(0x8a5a2b, 1).fillRoundedRect(8, 30, 144, 116, 10);
-    G.fillStyle(0xb57a3c, 1).fillRoundedRect(14, 36, 132, 104, 8);
-    G.fillStyle(0x8a5a2b, 1).fillRect(14, 62, 132, 8).fillRect(14, 104, 132, 8);
-    G.lineStyle(6, 0x5e3a17, 1).strokeRoundedRect(8, 30, 144, 116, 10);
-    G.fillStyle(0xc6ff3d, 1).fillRoundedRect(0, 18, 160, 18, 8);
-    G.generateTexture('biz-crate', 160, 160);
-    G.destroy();
-  };
   PE.BizHands = Hands;
 })(globalThis.PE = globalThis.PE || {});

@@ -6,7 +6,7 @@
   const params = () => PE.App.router.current().params;
   const toast = (t) => PE.Dom.toast(t);
   const why = (r, fallback) => {
-    const text = { inputs: 'Missing an ingredient: see the red line', storeFull: 'That store is full', cash: 'Not enough cash yet', level: 'Your level is too low', progress: 'Needs more local progress', tokens: 'Not enough tokens', crop: 'Not enough crop stock yet: keep harvesting', stock: 'Not enough stock for that', vehicleBusy: 'That vehicle is out on a route', lab: 'Buy the Research Lab first', busy: 'That one is busy' };
+    const text = { inputs: 'Missing an ingredient: see the red line', storeFull: 'That store is full', cash: 'Not enough cash yet', level: 'Your level is too low', progress: 'Needs more progress in this building', tokens: 'Not enough tokens', crop: 'Not enough crop stock yet: keep harvesting', stock: 'Not enough stock for that', vehicleBusy: 'That vehicle is out on a route', lab: 'Buy the Research Lab first', busy: 'That one is busy' };
     toast(text[r.why] || fallback || 'Not available yet');
   };
   const worth = (v) => money(Math.floor(v));
@@ -80,7 +80,7 @@
           else right = `<span class="tag">Level ${row.playerLevel}</span>`;
           const count = row.stations ? (own ? `${F.ownedStationCount(fid)}/${row.stations} ${row.mode === 'Grow' ? 'stations' : 'slots'}` : `${row.stations} ${row.mode === 'Grow' ? 'stations' : 'slots'}`) : row.mode;
           return `<div class="item ${own ? '' : 'locked'}" ${own ? `data-act="go:${fid}"` : ''}><span class="fac-ico">${PE.Dom.modeIcon(row.mode)}</span>
-            <div class="grow"><b>${esc(row.name)}</b><small>${esc(row.mode)} · ${count}</small>
+            <div class="grow"><b>${esc(row.name)}</b><small>${esc(row.mode)}${row.stations ? ` · ${count}` : ''}</small>
             ${own ? `<div class="bar thin"><i style="width:${(F.localProgress(fid) * 100).toFixed(0)}%"></i></div>` : ''}</div>${right}</div>`;
         }).join('');
         html += game.map.featuresIn(d.id).map((f) => `<div class="item" data-act="feature:${f.id}"><span class="fac-ico">${PE.Dom.icon('BIZ-06', 30)}</span><div class="grow"><b>${esc(f.name)}${game.map.status(f.id).kind === 'idle' ? ` ${PE.Dom.icon('STA-03', 16)}` : ''}</b><small>${esc(game.map.status(f.id).text || 'Tap to go in')}</small></div><span class="tag go">Go</span></div>`).join('');
@@ -102,14 +102,14 @@
     const F = game.facilities;
     const row = F.row(fid);
     const mark = F.nextStationMark(fid);
-    let out = `<p class="muted">Local progress ${(F.localProgress(fid) * 100).toFixed(0)}%</p><div class="bar thin"><i style="width:${(F.localProgress(fid) * 100).toFixed(0)}%"></i></div>`;
+    let out = `<p class="muted">Progress here ${(F.localProgress(fid) * 100).toFixed(0)}%</p><div class="bar thin"><i style="width:${(F.localProgress(fid) * 100).toFixed(0)}%"></i></div>`;
     if (row.stations && mark !== null) {
       const ok = F.canBuyStation(fid);
-      out += `<button class="btn wide ${ok && game.canAfford('cash', F.nextStationCost(fid)) ? 'buy' : 'cant'}" data-act="slot">${ok ? `Add a slot: ${money(F.nextStationCost(fid))}` : (mark > 1 ? `Next slot after more growing here (${PE.Money.format(Math.ceil(mark * F.econ(fid).localTarget - game.state.facilities[fid].localXp))} more local XP)` : `Next slot at ${(mark * 100).toFixed(0)}% local progress`)}</button>`;
+      out += `<button class="btn wide ${ok && game.canAfford('cash', F.nextStationCost(fid)) ? 'buy' : 'cant'}" data-act="slot">${ok ? `Add a slot: ${money(F.nextStationCost(fid))}` : (mark > 1 ? `Next slot after more growing here (${PE.Money.format(Math.ceil(mark * F.econ(fid).localTarget - game.state.facilities[fid].localXp))} more XP here)` : `Next slot at ${(mark * 100).toFixed(0)}% progress here`)}</button>`;
     }
     const reno = F.renovationInfo(fid);
     if (reno) {
-      out += `<button class="btn wide ${reno.ready && game.canAfford('cash', reno.cost) ? 'buy' : 'cant'}" data-act="renovate">${reno.ready ? `Renovation ${reno.index + 1}: ${money(reno.cost)} (+${Math.round(reno.bonus * 100)}% value here)` : `Renovation ${reno.index + 1} at ${Math.round(reno.at * 100)}% local progress`}</button>`;
+      out += `<button class="btn wide ${reno.ready && game.canAfford('cash', reno.cost) ? 'buy' : 'cant'}" data-act="renovate">${reno.ready ? `Renovation ${reno.index + 1}: ${money(reno.cost)} (+${Math.round(reno.bonus * 100)}% value here)` : `Renovation ${reno.index + 1} at ${Math.round(reno.at * 100)}% progress here`}</button>`;
     } else {
       const ex = F.expansionInfo(fid);
       out += ex ? `<button class="btn wide ${game.canAfford('cash', ex.cost) ? 'buy' : 'cant'}" data-act="expand">Expansion ${ex.level + 1}: ${money(ex.cost)} (+${Math.round(ex.bonus * 100)}% value here)</button><p class="muted">All renovations done. Expansions never run out.</p>` : '<p class="muted">All renovations done.</p>';

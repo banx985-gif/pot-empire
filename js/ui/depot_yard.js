@@ -4,11 +4,24 @@
 // in the yard the crate's reward pops. Tap a van to see what's on board and when it's back; tap a crate to see what
 // the order wants. The green up-arrow tag on each bay opens that route in the depot's menu, lit up; the one on a van
 // opens its card in the vehicle collection. The rules are js/logic/business.js; the Contracts tab keeps the list.
-// Placeholder art: no depot room picture yet, so the yard, bays and dock are drawn by the game; the crates are the
-// game-drawn crate from the factory (js/ui/biz_hands.js).
+// Placeholder art: no depot room picture yet, so the yard, bays and dock are drawn by the game; the crates are
+// drawn by the game (crateTexture below).
 (function (PE) {
   const FONT = 'system-ui, sans-serif';
   const MAX_CRATES = 4;
+  // The dock's contract crate, drawn by the game (job 50 took the crate out of the factory; the depot keeps its own).
+  function crateTexture(s) {
+    if (s.textures.exists('biz-crate')) return;
+    const G = s.make.graphics({ x: 0, y: 0, add: false });
+    G.fillStyle(0x000000, 0.25).fillEllipse(80, 150, 150, 22);
+    G.fillStyle(0x8a5a2b, 1).fillRoundedRect(8, 30, 144, 116, 10);
+    G.fillStyle(0xb57a3c, 1).fillRoundedRect(14, 36, 132, 104, 8);
+    G.fillStyle(0x8a5a2b, 1).fillRect(14, 62, 132, 8).fillRect(14, 104, 132, 8);
+    G.lineStyle(6, 0x5e3a17, 1).strokeRoundedRect(8, 30, 144, 116, 10);
+    G.fillStyle(0xc6ff3d, 1).fillRoundedRect(0, 18, 160, 18, 8);
+    G.generateTexture('biz-crate', 160, 160);
+    G.destroy();
+  }
   const worth = (n) => '$' + PE.Money.format(n);
 
   class DepotYard extends Phaser.Scene {
@@ -228,7 +241,7 @@
       this.crateSig = sig;
       this.crates.forEach((c) => c.box.destroy());
       this.crates = [];
-      PE.BizHands.crateTexture(this);
+      crateTexture(this);
       const D = this.dock, u = this.L.u;
       const n = Math.max(1, offers.length);
       const step = D.w / n;

@@ -32,7 +32,7 @@ globalThis.PE.Data.jokes = [
   { id: 'J021', helper: 'BUDZ', event: 'rareFind', face: 'BUDZ-39', face2: 'BUDZ-12', text: "A RARE one! I'm not crying, you're crying. Okay I'm crying a bit." },
   { id: 'J022', helper: 'LEAFY', event: 'rareFind', face: 'LEAFY-26', face2: 'LEAFY-12', text: "Rarer strains take longer and sell for more. I wrote that down. On a leaf. It blew away." },
   { id: 'J023', helper: 'HAZE', event: 'rareFind', face: 'HAZE-29', face2: 'HAZE-06', text: "Back in my day we only had one strain. It was called 'the strain'. This is better." },
-  { id: 'J024', helper: 'LEAFY', event: 'rareFind', face: 'LEAFY-23', face2: 'LEAFY-13', text: "If the artist drew this one, it looks amazing. If you see a plain box, they're still drawing it.", fourthWall: true },
+  { id: 'J024', helper: 'LEAFY', event: 'rareFind', face: 'LEAFY-23', face2: 'LEAFY-13', text: "Every strain has its own look. Like people. Except greener. Mostly.", fourthWall: true },
 
   // ---- Big upgrades (new hydro model) ----
   { id: 'J030', helper: 'BUDZ', event: 'bigUpgrade', face: 'BUDZ-45', face2: 'BUDZ-08', text: "New hydro model! Shiny! It even smells new. Is that the paint or the plants?" },
@@ -43,7 +43,7 @@ globalThis.PE.Data.jokes = [
   // ---- Facilities ----
   { id: 'J040', helper: 'BUDZ', event: 'facility', face: 'BUDZ-21', face2: 'BUDZ-06', text: "Another building! At this rate we'll need a map. Oh wait, we have a map. Nice." },
   { id: 'J041', helper: 'HAZE', event: 'facility', face: 'HAZE-27', face2: 'HAZE-06', text: "More floor space. More room to grow. More room to lose my keys." },
-  { id: 'J042', helper: 'LEAFY', event: 'facility', face: 'LEAFY-29', face2: 'LEAFY-14', text: "New facility unlocked. I've already colour-coded it in my head." },
+  { id: 'J042', helper: 'LEAFY', event: 'facility', face: 'LEAFY-29', face2: 'LEAFY-14', text: "New building unlocked. I've already colour-coded it in my head." },
   { id: 'J043', helper: 'HAZE', event: 'facility', face: 'HAZE-41', face2: 'HAZE-03', text: "Remember the garage? Look at you now. I'd hug you, but I'm a picture.", fourthWall: true },
 
   // ---- Prestige ----

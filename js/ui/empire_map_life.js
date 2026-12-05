@@ -976,9 +976,10 @@
   // ---- The story scene for a beaten rival: short, and one tap skips it --------------------------------------------------
   const Story = {
     has: (rivalId) => !!PE.Data.rivalStory[rivalId],
-    show(rivalId) {
+    // asked: the player tapped the rival in the list, so it plays even with helper jokes switched off (job 52).
+    show(rivalId, asked) {
       const chapter = PE.Data.rivalStory[rivalId];
-      if (!chapter || !PE.App.state.settings.helpers) return;
+      if (!chapter || (!asked && !PE.App.state.settings.helpers)) return;
       const rival = PE.Data.rivals.find((r) => r.id === rivalId);
       PE.App.g.map.markStorySeen(rivalId);
       // A rival makes a move: anyone on the map reacts as the chapter starts.

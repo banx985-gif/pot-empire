@@ -234,9 +234,9 @@
         const ready = !this.retail && slot.job && now >= slot.job.endMs && !b.lineWaiting(this.fid, slot);
         const idle = this.retail ? !slot.sku : !slot.job;
         v.mark.setVisible(ready || idle).setText(ready ? 'Ready!' : '!').setBackgroundColor(ready ? '#2fbf5b' : '#ff2d55');
-        // Job 19: the upgrade tag, and a finished batch's crate beside the machine (js/ui/biz_hands.js).
+        // Job 19: the upgrade tag; job 50: a finished batch's product on the floor beside the machine.
         PE.BizHands.drawTag(this, v, i);
-        if (!this.retail) this.syncCrate(v, i, ready ? slot.sku : null);
+        if (!this.retail) this.syncCrate(v, i, ready ? slot.sku : null, ready ? slot.job.output : 1);
       });
       this.bars.clear();
       if (!this.retail) slots.forEach((slot, i) => {
@@ -520,6 +520,8 @@
       if (this.helperLife) this.helperLife.update(dt);
       this.stepCustomers(dt);
       if (time - (this.lastSharp || 0) > 150) { this.lastSharp = time; PE.RoomArt.keepSharp(this, this.roomArt); }
+      // Job 51: the finished pile and the Ready tags never hang off the screen's edge.
+      this.views.forEach((v, i) => { if (!v) return; if (v.crate) this.keepCrateOnScreen(v.crate, false); this.keepMarkOnScreen(v, i); });
       if (time - (this.lastRefresh || 0) < 300) return;
       this.lastRefresh = time;
       this.refresh();
@@ -596,27 +598,80 @@
       });
     }
     // ---- Job 19: hands-on shelves and machines (js/ui/biz_hands.js) ----------------------------------------------
-    // A finished batch pops out of its machine with a bounce, into a crate with the product's picture on it.
-    syncCrate(v, i, sku) {
+    // Job 50 (Aaron): a finished batch is the product ITSELF popping out of its machine with a bounce, onto the floor
+    // in front of it: its own picture, a soft contact shadow under it, no crate or box. A batch of several shows a little
+    // pile (up to 3, a bit offset), with a count bubble if there are more. Tap it (or the machine) to collect.
+    // (The names v.crate / crateHit / crateCollected are kept so the tests and taps still find it.)
+    syncCrate(v, i, sku, count = 1) {
       if (!sku) { if (v.crate) { v.crate.destroy(); v.crate = null; } return; }
-      if (v.crate && v.crate.sku === sku) return;
+      if (v.crate && v.crate.sku === sku && String(v.crate.count) === String(count)) return;
       if (v.crate) v.crate.destroy();
-      PE.BizHands.crateTexture(this);
       const { x, y } = this.spot(i);
       const c = this.add.container(x + 215, y + 150).setDepth(y + 200);
-      c.add(this.add.image(0, 0, 'biz-crate').setOrigin(0.5, 0.95).setDisplaySize(150, 150));
+      c.home = x;
+      c.halfW = 92;
+      const SIZE = 110, many = Number(count) || 1, n = Math.max(1, Math.min(3, many));
+      const shadow = PE.Ground.shadow(this, 'prop', 0, 0, SIZE + (n - 1) * 30, 0);
+      c.add(shadow);
       const key = 'ui-' + sku;
-      const put = () => { if (c.scene && this.textures.exists(key)) { const im = this.add.image(0, -62, key); im.setScale(74 / Math.max(im.width, im.height)); c.add(im); } };
+      const offs = [[0, 0], [-34, -10], [32, -16]].slice(0, n).reverse();   // the back ones first
+      const put = () => {
+        if (!c.scene || !this.textures.exists(key)) return;
+        for (const [dx, dy] of offs) { const im = this.add.image(dx, dy, key).setOrigin(0.5, 1); im.setScale(SIZE / Math.max(im.width, im.height)); c.add(im); }
+        // The count bubble sits centred over the pile (job 51: off to the right it went off the screen's edge).
+        if (many > 3) {
+          const t = this.add.text(0, -SIZE - 10, '×' + PE.Money.format(count), { fontFamily: 'Fredoka, sans-serif', fontSize: '34px', fontStyle: 'bold', color: '#ffffff', backgroundColor: '#2fbf5b', padding: { x: 10, y: 2 } }).setOrigin(0.5, 1);
+          c.add(t);
+          c.bubble = t;
+          c.halfW = Math.max(92, t.width / 2);
+        }
+        this.keepCrateOnScreen(c, true);
+      };
       if (this.textures.exists(key)) put(); else PE.UI.loadIcons(this, [sku], put);
       c.sku = sku;
+      c.count = count;
       v.crate = c;
       (this.crateLog = this.crateLog || []).push(i);
       if (this.calm()) return;
       // Out of the machine, up, and down with a bounce.
       c.setPosition(x, y - 40).setScale(0.3);
-      this.tweens.add({ targets: c, x: x + 215, duration: 520, ease: 'Sine.easeOut' });
+      c.popping = true;
+      this.time.delayedCall(560, () => { c.popping = false; });
+      this.tweens.add({ targets: c, x: this.crateSpotX(c), duration: 520, ease: 'Sine.easeOut' });
       this.tweens.add({ targets: c, scale: 1, duration: 300, ease: 'Back.easeOut' });
       this.tweens.add({ targets: c, y: { from: y - 40, to: y + 150 }, duration: 520, ease: 'Bounce.easeOut' });
+    }
+    // Job 51 (Aaron): the pile and its bubble stay whole on the screen on every phone. It lands at the end of the belt
+    // when there's room; on a narrow screen (or panned close to the edge) it slides back along the belt towards the
+    // machine, never further than the machine's middle.
+    viewEdges() {
+      const v = this.cameras.main.worldView;
+      const m = (14 * PE.App.dpr) / this.cameras.main.zoom;
+      return { left: v.x + m, right: v.x + v.width - m };
+    }
+    crateSpotX(c) {
+      const e = this.viewEdges();
+      let cx = c.home + 215;
+      if (cx + c.halfW > e.right) cx = Math.max(c.home, e.right - c.halfW);
+      if (cx - c.halfW < e.left) cx = Math.min(c.home + 215, e.left + c.halfW);
+      return cx;
+    }
+    keepCrateOnScreen(c, now) {
+      if (!c || !c.scene || c.popping) return;
+      const want = this.crateSpotX(c);
+      if (Math.abs(want - c.x) < 1) return;
+      c.x = now ? want : c.x + (want - c.x) * 0.35;
+    }
+    // The "Ready!" / "!" tag above a machine stays whole on the screen the same way.
+    keepMarkOnScreen(v, i) {
+      if (!v.mark.visible) return;
+      const { x } = this.spot(i);
+      const e = this.viewEdges();
+      const half = v.mark.width / 2;
+      let mx = x + 160;
+      if (mx + half > e.right) mx = Math.max(x, e.right - half);
+      if (mx - half < e.left) mx = Math.min(x + 160, e.left + half);
+      v.mark.x = mx;
     }
     crateHit(v, x, y) { return v && v.crate && Math.abs(x - v.crate.x) < 95 && y > v.crate.y - 160 && y < v.crate.y + 30; }
     crateCollected(i) {
@@ -665,7 +720,7 @@
         return;
       }
       const slots = this.g.business.slots(this.fid);
-      // Job 19: the upgrade tag, then a crate, then the shelf or machine itself.
+      // Job 19: the upgrade tag, then a finished product (job 50), then the shelf or machine itself.
       for (let i = 0; i < slots.length; i++) if (PE.BizHands.tagHit(this, i, pt.x, pt.y)) { PE.BizHands.openUpgrade(this.fid, i); return; }
       for (let i = 0; i < slots.length; i++) if (this.crateHit(this.views[i], pt.x, pt.y)) { PE.BizHands.collect(this, i); return; }
       for (let i = 0; i < slots.length; i++) {

@@ -698,7 +698,10 @@
       const els = [hub, fest].filter(Boolean);
       if (!els.length) return;
       const cam = this.cameras.main;
-      const sig = `${cam.scrollX.toFixed(1)}|${cam.scrollY.toFixed(1)}|${cam.zoom.toFixed(4)}|${this.scale.width}x${this.scale.height}|${window.innerHeight}`;
+      // Job 52: where the district row sits is part of it too (it wraps on a narrow screen, and is redrawn after a pop-up).
+      const rowNow = [...document.querySelectorAll('#actionbar .map-switch, #actionbar .map-list, #actionbar .map-side')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
+      if (!rowNow.length) return;
+      const sig = `${cam.scrollX.toFixed(1)}|${cam.scrollY.toFixed(1)}|${cam.zoom.toFixed(4)}|${this.scale.width}x${this.scale.height}|${window.innerHeight}|${rowNow.map((r) => `${r.top.toFixed(0)},${r.right.toFixed(0)}`).join(';')}`;
       const fresh = els.every((e) => e.dataset.placed);
       if (!force && fresh && (sig === this.hubSig || performance.now() - (this.hubAt || 0) < 150)) return;   // (at most ~7 times a second while dragging)
       this.hubSig = sig;
@@ -714,11 +717,15 @@
       const hudBottom = topBar && !document.getElementById('hud').hidden ? topBar.getBoundingClientRect().bottom : 0;
       const row = [...document.querySelectorAll('#actionbar .map-switch, #actionbar .map-list')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);
       const rowTop = row.length ? Math.min(...row.map((r) => r.top)) : window.innerHeight;
+      // Job 52: the map's own buttons (the district switch, List, the side column) count too, and far more than a
+      // building: on the fold's narrow cover screen the district row wraps and the event cards sat on top of it.
+      const buttons = rowNow;
       const hits = (shift) => {
         let n = 0;
         for (const e of els) {
           const r = e.getBoundingClientRect(), t = r.top + shift, bt = r.bottom + shift;
           for (const k of boxes) if (r.left < k.r && r.right > k.l && t < k.b && bt > k.t) n += Math.min(r.right, k.r) - Math.max(r.left, k.l);
+          for (const k of buttons) if (r.left < k.right && r.right > k.left && t < k.bottom && bt > k.top) n += 100000;
         }
         return n;
       };

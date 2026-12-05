@@ -24,7 +24,7 @@
   }
 
   PE.Panels.station = {
-    title: ({ si }) => `Station ${Number(si) + 1}: hydro`,
+    title: ({ si }) => `Station ${Number(si) + 1}`,
     sheet: true,
     live: true,
     render({ fid, si }) {

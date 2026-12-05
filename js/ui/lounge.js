@@ -297,7 +297,7 @@
 
   // ---- The menu: place a lounge in this room, pick its TV and seat, or take it away --------------------------------------
   const { esc, icon } = PE.Dom;
-  const pic = (id, size) => `<img class="lg-pic" src="assets/furniture/${id}.webp" alt="" style="max-width:${size}px;max-height:${size}px" draggable="false" onerror="this.style.visibility='hidden'">`;
+  const pic = (id, size) => `<img class="lg-pic" src="assets/furniture/${id}.webp" alt="" style="max-width:min(100%,${size}px);max-height:${size}px" draggable="false" onerror="this.style.visibility='hidden'">`;
   PE.Panels.lounge = {
     title: 'Gaming lounge',
     sheet: true,

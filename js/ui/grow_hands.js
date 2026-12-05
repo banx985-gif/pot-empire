@@ -39,7 +39,13 @@
     } else this.part(v, `M${st.model}-BASE`, x, y, base.w, base.h, pos.y + 210, 0.5, 1);
     // Job 34: a contact shadow under the pump's stand.
     v.parts.push(PE.Ground.shadow(this, 'stand', x, y, base.w, pos.y + 209));
-    const g = this.add.graphics().setDepth(pos.y + 211).setPosition(x, top);
+    // Job 52: the tank is a group: the glass behind and the marks and shine in front are pictures drawn once, and only
+    // the water between them is drawn by the game, in plain boxes. (Drawn as rounded shapes every frame, 15 tanks took
+    // a slow phone's full room zoomed out from 30 frames a second down to 13.)
+    const g = this.add.container(x, top).setDepth(pos.y + 211);
+    const water = this.add.graphics();
+    if (art) g.add(water);
+    else { tankTextures(this); g.add([this.add.image(0, 0, 'tank-back').setOrigin(TANK_OX / TANK_TW, TANK_OY / TANK_TH), water, this.add.image(0, 0, 'tank-front').setOrigin(TANK_OX / TANK_TW, TANK_OY / TANK_TH)]); }
     v.parts.push(g);
     const btn = this.add.container(x, top - TANK.h - 64).setDepth(pos.y + 340).setVisible(false);
     const bg = this.add.graphics();
@@ -51,41 +57,67 @@
     btn.wantVisible = false;
     v.parts.push(btn);
     v.pump = {
-      si, x, y, top, g, btn, level: -1, colour: WATER[st.model] || 0x52c8ff, art: !!art,
+      si, x, y, top, g, water, btn, level: -1, colour: WATER[st.model] || 0x52c8ff, art: !!art,
       box: { l: x - TANK.w / 2 - 34, r: x + TANK.w / 2 + 34, t: top - TANK.h - 14, b: y + 10 },
       btnBox: { l: x - 100, r: x + 100, t: btn.y - 46, b: btn.y + 46 },
     };
   };
 
-  // The tank, drawn round its own spot (so it can wobble in place): glass, the water in it and the pump handle.
+  // The tank's glass (with the pump handle and the pipe) and its front (marks, shine, rim), each drawn once into a
+  // picture. Both pictures share one frame: (TANK_OX, TANK_OY) in it is the tank's bottom middle.
+  const TANK_OX = TANK.w / 2 + 12, TANK_OY = TANK.h + 34, TANK_TW = TANK.w + 76, TANK_TH = TANK.h + 40;
+  function tankTextures(scene) {
+    if (scene.textures.exists('tank-front')) return;
+    const w = TANK.w, h = TANK.h;
+    const bake = (key, draw) => {
+      const G = scene.make.graphics({ x: 0, y: 0, add: false });
+      G.translateCanvas(TANK_OX, TANK_OY);
+      draw(G);
+      G.generateTexture(key, TANK_TW, TANK_TH);
+      G.destroy();
+    };
+    bake('tank-back', (G) => {
+      // The pump handle on its side, and the pipe up to the sprinklers.
+      G.fillStyle(0x3a2b55, 1).fillRoundedRect(w / 2 - 6, -h * 0.72, 30, 14, 6);
+      G.fillStyle(0xff4fa3, 1).fillCircle(w / 2 + 26, -h * 0.72 + 7, 13);
+      G.fillStyle(0x6c6c80, 1).fillRect(-8, -h - 26, 16, 30);
+      // Glass.
+      G.fillStyle(0xffffff, 0.14).fillRoundedRect(-w / 2, -h, w, h, 20);
+    });
+    bake('tank-front', (G) => {
+      // Marks up the side, and the shine.
+      G.lineStyle(3, 0xffffff, 0.35);
+      for (let k = 1; k < 4; k++) G.lineBetween(w / 2 - 22, -h * (k / 4), w / 2 - 10, -h * (k / 4));
+      G.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10, -h + 14, 12, h * 0.6, 6);
+      G.lineStyle(6, 0xffffff, 0.85).strokeRoundedRect(-w / 2, -h, w, h, 20);
+      G.lineStyle(3, 0x140a24, 0.9).strokeRoundedRect(-w / 2 - 3, -h - 3, w + 6, h + 6, 22);
+    });
+  }
+  // Water as plain boxes, with its bottom corners stepped in so it still sits round in the glass.
+  function waterBox(G, l, t, ww, hh, r) {
+    const steps = [0.29, 0.08, 0];   // how far in each step is, as a share of the corner size, bottom up
+    const sh = Math.min(r, hh) / steps.length;
+    G.fillRect(l, t, ww, hh - sh * steps.length);
+    steps.forEach((k, i) => { const y = t + hh - sh * (i + 1); G.fillRect(l + r * k, y, ww - 2 * r * k, sh); });
+  }
+
+  // The tank's water, drawn round the tank's own spot (so it can wobble in place).
   P.drawTank = function drawTank(pump, level) {
-    const G = pump.g;
+    const G = pump.water;
     const w = TANK.w, h = TANK.h;
     G.clear();
     if (pump.art) {
       // The pump picture has its own tank: only the water level, kept a little inside it.
       const fillA = Math.max(0, Math.min(1, level)) * (h - 30);
-      if (fillA > 2) G.fillStyle(pump.colour, 0.6).fillRoundedRect(-w / 2 + 16, -15 - fillA, w - 32, fillA, Math.min(12, fillA / 2));
+      if (fillA > 2) { G.fillStyle(pump.colour, 0.6); waterBox(G, -w / 2 + 16, -15 - fillA, w - 32, fillA, Math.min(12, fillA / 2)); }
       return;
     }
-    // The pump handle on its side, and the pipe up to the sprinklers.
-    G.fillStyle(0x3a2b55, 1).fillRoundedRect(w / 2 - 6, -h * 0.72, 30, 14, 6);
-    G.fillStyle(0xff4fa3, 1).fillCircle(w / 2 + 26, -h * 0.72 + 7, 13);
-    G.fillStyle(0x6c6c80, 1).fillRect(-8, -h - 26, 16, 30);
-    // Glass.
-    G.fillStyle(0xffffff, 0.14).fillRoundedRect(-w / 2, -h, w, h, 20);
     // Water, filling from the bottom.
     const fill = Math.max(0, Math.min(1, level)) * (h - 14);
     if (fill > 2) {
-      G.fillStyle(pump.colour, 0.85).fillRoundedRect(-w / 2 + 7, -7 - fill, w - 14, fill, Math.min(14, fill / 2));
+      G.fillStyle(pump.colour, 0.85); waterBox(G, -w / 2 + 7, -7 - fill, w - 14, fill, Math.min(14, fill / 2));
       G.fillStyle(0xffffff, 0.35).fillRect(-w / 2 + 14, -7 - fill + 4, w - 28, 5);
     }
-    // Marks up the side, and the shine.
-    G.lineStyle(3, 0xffffff, 0.35);
-    for (let k = 1; k < 4; k++) G.lineBetween(w / 2 - 22, -h * (k / 4), w / 2 - 10, -h * (k / 4));
-    G.fillStyle(0xffffff, 0.3).fillRoundedRect(-w / 2 + 10, -h + 14, 12, h * 0.6, 6);
-    G.lineStyle(6, 0xffffff, 0.85).strokeRoundedRect(-w / 2, -h, w, h, 20);
-    G.lineStyle(3, 0x140a24, 0.9).strokeRoundedRect(-w / 2 - 3, -h - 3, w + 6, h + 6, 22);
   };
 
   P.updatePump = function updatePump(v, si, st, growing, now) {

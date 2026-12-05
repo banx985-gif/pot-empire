@@ -52,7 +52,7 @@ globalThis.PE.Data.shop = {
     { id: 'event_pass', name: 'Cosmetic event pass', priceKey: 'eventPass', kind: 'pass', passDays: 28,
       text: '28 days: +25% Festival Tickets from tiers, a pass title. Cosmetic and non-essential only.',
       grants: { entitlement: 'eventPass', title: 'Festival Pass Holder' } },
-    { id: 'theme_neon', name: 'Facility theme: Neon Nights', priceKey: 'facilityTheme', kind: 'theme',
+    { id: 'theme_neon', name: 'Room theme: Neon Nights', priceKey: 'facilityTheme', kind: 'theme',
       text: 'A neon wall and floor colour scheme for every grow room. Looks only.',
       grants: { theme: 'neon' } },
   ],
@@ -60,14 +60,14 @@ globalThis.PE.Data.shop = {
   // Things Rainbow Gems and Festival Tickets buy: cosmetics and small conveniences only.
   gemItems: [
     { id: 'gem_title_rainbow', name: 'Title: Rainbow Royalty', cost: 120, currency: 'rainbowGems', grants: { title: 'Rainbow Royalty' } },
-    { id: 'gem_theme_sunset', name: 'Facility theme: Sunset Haze', cost: 300, currency: 'rainbowGems', grants: { theme: 'sunset' } },
+    { id: 'gem_theme_sunset', name: 'Room theme: Sunset Haze', cost: 300, currency: 'rainbowGems', grants: { theme: 'sunset' } },
     { id: 'gem_finish_delivery', name: 'Finish one delivery now', cost: 10, currency: 'rainbowGems', repeat: true, grants: { finishDelivery: true } },
     // Job 38: gem sinks that save time (the shop shows them under Boosts; js/logic/money_pass.js does the work).
     { id: 'gem_boost', name: 'Income boost, 30 minutes', cost: 25, currency: 'rainbowGems', repeat: true, grants: { boostGems: true }, sink: true },
     { id: 'gem_offline', name: '+4 hours on your next time away', cost: 30, currency: 'rainbowGems', repeat: true, grants: { offlineGems: true }, sink: true },
     { id: 'gem_sell', name: 'Instant sell: one tray of crop stock', cost: 8, currency: 'rainbowGems', repeat: true, grants: { instantSell: true }, sink: true },
     { id: 'ticket_title_party', name: 'Title: Festival Legend', cost: 200, currency: 'festivalTickets', grants: { title: 'Festival Legend' } },
-    { id: 'ticket_theme_disco', name: 'Facility theme: Disco Floor', cost: 400, currency: 'festivalTickets', grants: { theme: 'disco' } },
+    { id: 'ticket_theme_disco', name: 'Room theme: Disco Floor', cost: 400, currency: 'festivalTickets', grants: { theme: 'disco' } },
   ],
 
   // Facility themes for the grow rooms. Job 17 (Cowork): with Aaron's room pictures a theme no longer recolours the floor;

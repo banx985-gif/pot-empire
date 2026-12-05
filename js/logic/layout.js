@@ -21,6 +21,7 @@
     lightClear: 34,        // job 46: the gap between the light's bottom and the top of the bench's beam
     cableSpread: 0.26,     // job 46: the roof cables meet the light this far either side of its middle (share of its width)
     cableWidth: 10,        // job 46: the cables' thickness, about the art's outline weight
+    chainShare: 0.8,       // job 49: the short chains above the light are this share of the light's own height
     clampInto: 6,          // job 46: the sprinkler's top tucks this far into the beam's underside
     sprinklerHeight: [110, 120, 130, 140, 150, 160],
     sprinklerMaxWidth: 560,

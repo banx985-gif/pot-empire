@@ -279,9 +279,38 @@
     }
   }
 
+  // Job 52: lets go of sheets nobody is showing. Every car, van and VIP passing on the map fetched a sheet for each way
+  // it faced, and they were all kept until the map closed: left open, the map held 140 more pictures every 6 minutes.
+  // Every 20 seconds a sheet no character in any open scene has shown (or is waiting for) since the last look is let go.
+  const SWEEP_MS = 20000;
+  function sweepSheets(scene) {
+    const now = performance.now();
+    if (now < (scene.animSweepAt || 0)) return;
+    scene.animSweepAt = now + SWEEP_MS;
+    const used = new Set();
+    for (const s of scene.sys.game.scene.scenes) {
+      for (const a of s.animActors || []) {
+        if (a.gone) continue;
+        if (a.image && a.image.texture) used.add(a.image.texture.key);
+        if (a.wanted) used.add(`anim-${a.id}-${a.wanted}`);
+        if (a.cur && a.cur.key) used.add(a.cur.key);
+      }
+    }
+    const idle = scene.animIdle || (scene.animIdle = new Set());
+    for (const key of [...scene.animSheets]) {
+      if (used.has(key) || (scene.animFetches.get(key) || {}).waiting) { idle.delete(key); continue; }
+      if (!idle.has(key)) { idle.add(key); continue; }   // unused once: kept one more round, in case they turn back
+      idle.delete(key);
+      scene.animSheets.delete(key);
+      scene.animFetches.delete(key);
+      if (scene.textures.exists(key)) scene.textures.remove(key);
+    }
+  }
+
   // Everything in a scene, once a frame: off-screen ones are paused, and at most two change pictures per screen.
   function stepAll(scene, dt) {
     if (!scene.animActors) return;
+    sweepSheets(scene);
     // Job 17B: with the vans and more customers moving too, they take turns: each frame starts one further along the
     // list, so nobody (like a helper made after the vans) waits forever for a turn. Changing frames is cheap, so 4 a screen.
     let free = 4;

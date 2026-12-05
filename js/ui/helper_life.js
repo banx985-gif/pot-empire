@@ -292,19 +292,29 @@
     maybeLive() {
       if (this.t < this.nextLive) return;
       this.nextLive = this.t + rand(...T.liveEvery);
-      const free = this.list.filter((e) => e.state === 'idle' && !e.actor.paused && (PE.Data.scenes.liveMoves[e.id] || []).length);
-      // Whoever has gone longest without one gets the next (job 19B), so both of them keep busy.
-      if (free.length) this.liveMove(free.sort((x, y) => (x.lastLive || 0) - (y.lastLive || 0))[0]);
+      const movers = this.list.filter((e) => (PE.Data.scenes.liveMoves[e.id] || []).length).sort((x, y) => (x.lastLive || 0) - (y.lastLive || 0));
+      const isFree = (e) => e.state === 'idle' && !e.actor.paused;
+      const free = movers.filter(isFree);
+      // Whoever has gone longest without one gets the next (job 19B), so both of them keep busy. Job 51: if that one's
+      // busy (Budz is nearly always off to a plant), the turn waits a few seconds for them, up to 4 tries, before
+      // going to someone else: Budz had 1 move in 20 minutes to Haze's 10.
+      const owed = movers[0];
+      if (owed && !isFree(owed) && (this.liveWaits || 0) < 4) { this.liveWaits = (this.liveWaits || 0) + 1; this.nextLive = this.t + 3; return; }
+      this.liveWaits = 0;
+      if (free.length) this.liveMove(free[0]);
     }
     // Plays one of this helper's random moves, or a given one.
     liveMove(e, name) {
       const list = PE.Data.scenes.liveMoves[e.id] || [];
       let m = list.find((x) => x.move === name);
       if (!m) {
-        let roll = Math.random() * list.reduce((a, x) => a + x.weight, 0);
-        m = list.find((x) => (roll -= x.weight) <= 0) || list[0];
+        // Job 51: never the same move twice in a row, so they keep it varied.
+        const pick = list.length > 1 ? list.filter((x) => x.move !== e.lastLiveMove) : list;
+        let roll = Math.random() * pick.reduce((a, x) => a + x.weight, 0);
+        m = pick.find((x) => (roll -= x.weight) <= 0) || pick[0];
       }
       if (!m) return;
+      e.lastLiveMove = m.move;
       this.live.push(`${e.id}:${m.move}`);
       e.lastLive = this.t;
       e.state = 'react';

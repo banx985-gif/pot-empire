@@ -48,7 +48,7 @@ html, body {
 
 #hud { position: absolute; left: 0; right: 0; top: 0; padding: calc(env(safe-area-inset-top) + 6px) 10px 6px; background: linear-gradient(#1d0f33f2 70%, #1d0f3300); pointer-events: auto; }
 .hud-top { display: flex; align-items: center; gap: 8px; }
-.lvl { position: relative; width: 58px; height: 34px; border-radius: 17px; overflow: hidden; background: #000a; border: 2px solid var(--lime) !important; flex: none; }
+.lvl { position: relative; width: 58px; height: 38px; border-radius: 19px; overflow: hidden; background: #000a; border: 2px solid var(--lime) !important; flex: none; }
 .lvl b { position: relative; z-index: 1; font-size: 17px; text-shadow: 0 1px 2px #000; }
 .lvl i { position: absolute; left: 0; top: 0; bottom: 0; background: #6fa51c; }
 .cash { font-weight: 800; font-size: 22px; color: var(--lime); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
@@ -66,7 +66,7 @@ html, body {
 .calm #tipbox { animation: none; transition: none; }
 .tip-face { width: 38px; height: 38px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 6%; background: #c6ff3d55; border: 2px solid #fff; }
 .tip-text { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
-#ui .tip-x { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #1d0f331a; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1; }
+#ui .tip-x { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #1d0f331a; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1; }
 .big-text .tip-text { font-size: 15.5px; }
 .chest { display: block; margin: 6px auto 0; }
 
@@ -114,11 +114,14 @@ html, body {
 ul.plain { list-style: none; margin: 6px 0; padding: 0; }
 ul.plain li { padding: 3px 0; }
 
-#modal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; pointer-events: auto; z-index: 6; padding: 18px; }
+#modal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; pointer-events: auto; z-index: 6; padding: 18px; box-sizing: border-box; }
+/* Job 52: a tall pop-up (the welcome back) stays clear of the notch and the bottom bar; three buttons wrap on a narrow screen. */
+#modal { padding-top: calc(env(safe-area-inset-top) + 12px); padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+#modal .card { max-height: 100% !important; box-sizing: border-box; }
 #modal .card { width: 100%; max-height: 86%; overflow-y: auto; touch-action: pan-y; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; }
 #modal h3 { margin: 0 0 8px; font-size: 20px; color: var(--lime); }
-#modal .row { display: flex; gap: 10px; margin-top: 14px; }
-#modal .row .btn { flex: 1; }
+#modal .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+#modal .row .btn { flex: 1 1 90px; min-width: 0; }
 #modal .stack .row { flex-direction: column; }
 .bigcash { font-size: 34px; font-weight: 900; color: var(--lime); text-align: center; margin: 8px 0 !important; }
 
@@ -240,7 +243,7 @@ ul.plain li { padding: 3px 0; }
 .cb .q-mark[data-q="4"]::before { content: '★ E'; }
 
 #fps { position: absolute; left: 6px; bottom: calc(env(safe-area-inset-bottom) + 72px); z-index: 9; font: 12px/1 ui-monospace, monospace; background: #000c; color: var(--lime); padding: 4px 6px; border-radius: 6px; pointer-events: none; }
-.slider input[type=range] { width: 46%; accent-color: var(--lime); touch-action: auto; }
+.slider input[type=range] { width: 46%; height: 36px; accent-color: var(--lime); touch-action: auto; }
 .savetext { width: 100%; box-sizing: border-box; height: 120px; font: 11px/1.3 ui-monospace, monospace; background: #0008; color: #e8def8; border: 1px solid var(--line); border-radius: 10px; padding: 8px; -webkit-user-select: text; user-select: text; touch-action: auto; }
 .filepick { display: block; text-align: center; position: relative; overflow: hidden; }
 .filepick input { position: absolute; inset: 0; opacity: 0; }
@@ -278,6 +281,8 @@ ul.plain li { padding: 3px 0; }
   .map-side.open .map-side-fold .fold-x { display: block; font-size: 22px; font-weight: 900; }
   .fold-bars { display: flex; flex-direction: column; gap: 3px; }
   .fold-bars b { display: block; width: 18px; height: 3px; border-radius: 2px; background: var(--lime); }
+  /* Job 52: the folded button sits at the right of the district row: the row leaves room for it. */
+  #actionbar:has(.map-side) { padding-right: 58px; }
 }
 .map-side-btn em, .map-switch em, .alert-dot { display: inline-block; font-style: normal; font-weight: 900; color: #fff; background: #ff2d55; border-radius: 10px; min-width: 18px; line-height: 18px; text-align: center; font-size: 12px; }
 .map-side-btn em { position: absolute; top: -3px; right: -3px; }
@@ -580,7 +585,7 @@ ul.plain li { padding: 3px 0; }
 #ui .talk-row .tut-skip { color: #d7c9ef; margin: 0; }
 
 /* The spiky tip: one line, no button. */
-.tut-tip { position: absolute; left: 50%; transform: translateX(-50%); width: min(86vw, 340px); pointer-events: auto; text-align: center; padding: 14px 22px; color: #1d0f33; font: 800 17px/1.25 system-ui, sans-serif; background: #ffe84d; clip-path: polygon(2% 12%, 11% 6%, 18% 0, 27% 7%, 37% 1%, 47% 7%, 57% 0, 66% 7%, 76% 1%, 86% 6%, 96% 3%, 98% 18%, 100% 32%, 97% 50%, 100% 68%, 97% 84%, 94% 98%, 84% 93%, 74% 100%, 63% 93%, 52% 100%, 42% 93%, 31% 100%, 21% 93%, 11% 99%, 4% 86%, 0 70%, 3% 50%, 0 30%); filter: drop-shadow(0 3px 0 #1d0f33); }
+.tut-tip { position: absolute; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(92vw, 340px); pointer-events: auto; text-align: center; padding: 14px 22px; color: #1d0f33; font: 800 17px/1.25 system-ui, sans-serif; background: #ffe84d; clip-path: polygon(2% 12%, 11% 6%, 18% 0, 27% 7%, 37% 1%, 47% 7%, 57% 0, 66% 7%, 76% 1%, 86% 6%, 96% 3%, 98% 18%, 100% 32%, 97% 50%, 100% 68%, 97% 84%, 94% 98%, 84% 93%, 74% 100%, 63% 93%, 52% 100%, 42% 93%, 31% 100%, 21% 93%, 11% 99%, 4% 86%, 0 70%, 3% 50%, 0 30%); filter: drop-shadow(0 3px 0 #1d0f33); }
 .tut-tip.at-top { top: calc(env(safe-area-inset-top) + 92px); }
 .tut-tip.at-bottom { bottom: calc(env(safe-area-inset-bottom) + 84px); }
 .tip-row { position: absolute; right: 8px; pointer-events: auto; display: flex; gap: 8px; align-items: center; }
@@ -800,6 +805,10 @@ html.fast-time #hud::after { content: 'FAST TIME: NOT SAVING'; display: block; t
   #panel .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; align-content: start; }
   #panel .scroll > * { grid-column: 1 / -1; }
   #panel .scroll > .item:not(.big) { grid-column: auto; margin-bottom: 10px; }
+  /* Job 52: in a half-width column the words were squeezed to a few letters a line by the pictures and the button.
+     The words keep room for a line of text; the button drops under them when there isn't room beside. */
+  #panel .item { flex-wrap: wrap; }
+  #panel .item > .grow { min-width: 150px; }
   #panel.is-sheet { justify-content: center; }
   #panel.is-sheet .box { max-width: 600px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   .hub { grid-template-columns: repeat(3, 1fr); }
@@ -907,7 +916,7 @@ html.fast-time #hud::after { content: 'FAST TIME: NOT SAVING'; display: block; t
 .lg-card.locked { opacity: .55; }
 .lg-card b { font-size: 13px; }
 .lg-card small { font-size: 11px; color: #d8cce8; line-height: 1.2; }
-.lg-pic { height: 72px; width: auto; object-fit: contain; }
+.lg-pic { height: 72px; width: auto; max-width: 100%; object-fit: contain; }
 .lg-warn { color: var(--gold); font-weight: 800; }
 
 /* Job 24: a small bounce when a counter changes (Bud Match's moves). */
@@ -953,6 +962,10 @@ html.fast-time #hud::after { content: 'FAST TIME: NOT SAVING'; display: block; t
 @media (max-width: 359px) { .switch-word { height: 28px; max-width: 100px; } }
 /* Job 33: on the narrowest phones the cash and gems plates have a little less padding and smaller numbers. */
 @media (max-width: 359px) { #hud .cash { font-size: 16px !important; padding-right: 12px !important; } #hud .gems { font-size: 13px !important; padding-right: 9px !important; } #hud .lvl { width: 50px; } }
+/* Job 52: on the fold's cover screen (280 across) the cash plate was squeezed to "$.": the picture money icon goes (the
+   plate already says it's cash), the gem icon and the gear shrink, so a long number like $8.99Non shows whole. */
+@media (max-width: 374px) { #hud .cash .ico { display: none; } #hud .cash { padding-left: 10px !important; } }
+@media (max-width: 319px) { #hud .cash { font-size: 15px !important; } #hud .gems .ico { width: 16px; height: 16px; } #hud .gear { width: 36px; } #hud .lvl { width: 44px; } .hud-top { gap: 4px !important; } }
 
 /* Job 36: the gems are a button: in the top bar, in every menu's header and on pop-ups. Tap for the gem packs. The
    button is a see-through frame round the plate, 5 px taller above and below (44 px to touch), pulled back by the same
@@ -963,7 +976,10 @@ button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight
 #panel header .hdr-gems { flex: none; }
 #panel header .hdr-gems .gems { font-size: 14px; height: 32px; }
 #modal .card { position: relative; }
-#modal .card-gems { position: absolute; top: -18px; right: -6px; z-index: 1; }
+/* Job 52: the card scrolls, so a chip sticking out over its top edge was cut in half. It sits inside now, over a little
+   extra room at the top, and the button round it is thumb size. */
+#modal .card-gems { position: absolute; top: 4px; right: 6px; z-index: 1; min-height: 36px; display: flex; align-items: center; }
+#modal .card:has(> .card-gems) { padding-top: 40px; }
 #modal .card-gems .gems { font-size: 13px; height: 30px; }
 
 /* Job 38: the money pass. */
@@ -992,3 +1008,13 @@ button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight
 .season-row .grow { min-width: 0; }
 /* Job 44: on a short phone the seed pop-up drops its hint line so it never covers the pot. */
 @media (max-height: 720px) { #seed-stash .stash-hint { display: none; } #seed-stash .stash-head { padding-bottom: 4px; } }
+
+/* Job 52: the fold's cover screen (280 across). A menu's title ribbon had the gems chip over its left end and the title cut to
+   "Gamin...": the chip loses its picture and the ribbon its wide ends. Rarity words in narrow cards may wrap. */
+@media (max-width: 319px) {
+  #panel header .hdr-gems .ico { display: none; }
+  #panel .item { flex-wrap: wrap; }
+  #panel .item > .grow { min-width: 120px; }
+  #panel header .hdr-gems .gems { padding: 0 9px 1px 9px !important; font-size: 13px; }
+  #panel header > h2:not(:has(img)) { padding-left: 24px !important; padding-right: 24px !important; min-width: 0 !important; max-width: calc(100% - 120px) !important; font-size: 16px; }
+}

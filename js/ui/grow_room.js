@@ -1140,6 +1140,55 @@
     }
 
     // One picture of a station, or a plain block if its art couldn't be fetched.
+    // Job 49: one short chain from (x, y) on the light straight up `len`, ending at a small ceiling mount whose top fades
+    // away. Links alternate face-on (a ring) and edge-on (a bar), in the art's dark outline colour with a faint shine.
+    // Returns where it is, for the checks.
+    // Job 52: the chain is drawn ONCE into a picture (3 times sharper than the world, for close zoom) and shown as an
+    // image. Drawn live, the 12 benches' chains were about 20,000 drawing steps every frame and the full room zoomed
+    // out dropped under 20 frames a second.
+    drawChain(holder, x, y, len) {
+      const K = 3, PAD = 4;
+      const W = 46 + PAD * 2, H = len + 16 + 18 + PAD * 2;
+      const key = `room-chain-${Math.round(len)}`;
+      if (!this.textures.exists(key)) {
+        const G = this.make.graphics({ x: 0, y: 0, add: false });
+        this.chainShape(G, (W / 2) * K, (H - PAD) * K, len, K);
+        G.generateTexture(key, Math.ceil(W * K), Math.ceil(H * K));
+        G.destroy();
+      }
+      const img = this.add.image(x, y + PAD, key).setOrigin(0.5, 1).setDisplaySize(W, H);
+      holder.add(img);
+      return { x, y, topY: y - len - 16 - 18, len };
+    }
+
+    chainShape(g, x, y, len, K) {
+      const INK = 0x1d0f33, SHINE = 0x7a6896, LW = Layout.WORLD.cableWidth * 0.6 * K;
+      const linkH = 30 * K, pitch = 22 * K, linkW = 18 * K;
+      const mountH = 16 * K, mountW = 46 * K;
+      len *= K;
+      const topY = y - len;                       // the mount's underside: the chain's top
+      const n = Math.max(2, Math.round((len - linkH / 2) / pitch));
+      let reached = y;
+      for (let i = 0; i < n; i++) {
+        const cy = y - i * pitch - linkH / 2;      // link centre, working up from the light
+        if (cy - linkH / 2 < topY - 2 * K) break;
+        reached = cy - linkH / 2;
+        if (i % 2 === 0) {
+          g.lineStyle(LW, INK, 1).strokeRoundedRect(x - linkW / 2, cy - linkH / 2, linkW, linkH, linkW / 2);
+          g.lineStyle(1.5 * K, SHINE, 0.9).beginPath().moveTo(x - linkW / 2 + 2 * K, cy - linkH / 4).lineTo(x - linkW / 2 + 2 * K, cy + linkH / 4).strokePath();
+        } else {
+          g.fillStyle(INK, 1).fillRoundedRect(x - LW / 2, cy - linkH / 2, LW, linkH, LW / 2);
+          g.fillStyle(SHINE, 0.9).fillRect(x - LW / 2 + K, cy - linkH / 2 + 4 * K, 1.5 * K, linkH - 8 * K);
+        }
+      }
+      // The top link hooks onto the mount (no gap).
+      if (reached > topY) g.fillStyle(INK, 1).fillRoundedRect(x - LW / 2, topY - 2 * K, LW, reached - topY + 6 * K, LW / 2);
+      // The ceiling mount: a little dark plate, its top fading into the ceiling.
+      g.fillStyle(INK, 1).fillRoundedRect(x - mountW / 2, topY - mountH, mountW, mountH, 4 * K);
+      g.fillStyle(SHINE, 0.8).fillRect(x - mountW / 2 + 4 * K, topY - mountH + 3 * K, mountW - 8 * K, 2 * K);
+      for (let k = 1; k <= 6; k++) g.fillStyle(INK, 0.85 - k * 0.14).fillRect(x - mountW / 2 + 4 * K, topY - mountH - k * 3 * K, mountW - 8 * K, 3 * K);
+    }
+
     part(v, id, x, y, w, h, depth, originX = 0.5, originY = 0.5) {
       const key = 'hy-' + id;
       const o = this.textures.exists(key)
@@ -1187,14 +1236,11 @@
       this.part(v, `M${m}-SPR-${L.sprinkler}`, pos.x + O.x, pos.y + O.sprTop, O.S.w, O.S.h, back + 1, 0.5, 0);
       v.light = this.part(v, O.L.id, pos.x + O.x, pos.y + O.lightTop, O.L.w, O.L.h, back + 2, 0.5, 0);
       if (M.flip) v.light.setFlipX(true);
-      v.cables = this.add.graphics().setDepth(back + 1.5);
-      const CW = Layout.WORLD.cableWidth, roofY = 0;   // the top of the room picture
-      for (const c of O.cables) {
-        const cx = pos.x + c.x, cy = pos.y + c.y;
-        v.cables.fillStyle(0x1d0f33, 1).fillRect(cx - CW / 2, roofY, CW, cy - roofY);
-        v.cables.fillStyle(0x7a6896, 0.9).fillRect(cx - CW / 2 + 1.5, roofY, 1.5, cy - roofY);   // a thin shine down one side
-      }
-      v.cables.cableTops = O.cables.map((c) => ({ x: pos.x + c.x, y: pos.y + c.y, roofY }));
+      // Job 49 (Aaron): two SHORT chains straight up from the light to a small ceiling mount, fading at the top so they
+      // read as going up into the ceiling (no long cables to the top of the room).
+      v.cables = this.add.container(0, 0).setDepth(back + 1.5);
+      const chainLen = Math.round(O.L.h * Layout.WORLD.chainShare);
+      v.cables.cableTops = O.cables.map((c) => this.drawChain(v.cables, pos.x + c.x, pos.y + c.y, chainLen));
       v.parts.push(v.cables);
       // The light's cone: on only while something's growing.
       v.cone = this.add.image(pos.x + O.x, pos.y + O.lightBottom - 30, 'room-cone').setOrigin(0.5, 0).setDisplaySize(900, Math.max(200, -O.lightBottom + 10)).setDepth(pos.y + 206).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.4).setVisible(false);

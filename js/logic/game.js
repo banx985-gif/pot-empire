@@ -22,10 +22,20 @@
         const t = state.time;
         const real = clock.nowMs();
         let eff = real + t.offsetMs;
+        const realJump = Number.isFinite(t.lastRealMs) ? real - t.lastRealMs : 0;
+        t.lastRealMs = real;
         if (eff < t.highWaterMs) {
           t.offsetMs += t.highWaterMs - eff;
           t.rollbacks += 1;
           eff = t.highWaterMs;
+        } else if (t.offsetMs > 0 && realJump > data.balance.offline.minAwaySeconds * 1000
+          && real >= t.highWaterMs - t.offsetMs / 2) {
+          // Job 52: the clock wound back and then forward again to about where the game had already been. Without this
+          // the offset stayed and game time jumped ahead by it, so the same away hours were paid twice. Only on a jump
+          // (time away, never normal play), and only when the phone's own clock is back near the time the game already
+          // reached: a clock that was wrong and got put right keeps running normally from the offset.
+          t.offsetMs = Math.max(0, t.highWaterMs - real);
+          eff = real + t.offsetMs;
         }
         t.highWaterMs = eff;
         return eff;

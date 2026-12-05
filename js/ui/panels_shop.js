@@ -121,7 +121,7 @@
           : `<button class="btn small ${pay ? 'buy' : 'cant'}" data-act="buy:${p.id}" ${pay ? '' : 'aria-disabled="true"'}>A$${P.priceAud(p.id).toFixed(2)}</button>`;
         // Job 36: the gems at the top land here, on the first gem pack.
         const anchor = p.id === 'gems_small' ? ' id="gem-packs"' : '';
-        return `<div class="item"${anchor}><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.text)}</small>${p.kind === 'pass' && owned ? `<small>Ends ${new Date(P.passEndsMs()).toLocaleDateString()}</small>` : ''}</div>${right}</div>`;
+        return `<div class="item"${anchor}><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.text)}</small>${p.kind === 'pass' && owned ? `<small>Ends ${new Date(P.passEndsMs()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</small>` : ''}</div>${right}</div>`;
       }).join('');
       const itemRow = (it) => {
         const owned = !it.repeat && P.itemOwned(it.id);

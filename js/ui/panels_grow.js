@@ -133,7 +133,16 @@
         ${next ? `<h4>Coming up</h4><ul class="plain">${next}</ul>` : ''}
         <h4>Talent points: ${st.talentPoints}</h4>${rows}`;
     },
-    actions: { talent(id) { g().progress.buyTalent(id); } },
+    actions: {
+      // Job 52: the bots found +1 did nothing at all with no points left. Say why instead.
+      talent(id) {
+        const game = g();
+        if (game.progress.buyTalent(id)) return;
+        const row = game.B.talents.rows.find((t) => t.id === id);
+        const top = row && (game.state.player.talents[id] || 0) >= row.maxRanks;
+        PE.Dom.toast(top ? 'That talent is at its top rank' : 'No talent points left. You get more as your Empire Rank goes up');
+      },
+    },
   };
 
   PE.Panels.settings = {
@@ -143,7 +152,7 @@
       const s = PE.App.state.settings;
       return `<div class="item"><div class="grow"><b>Reduced motion</b><small>Fewer moving effects</small></div>
         <button class="btn small ${s.reducedMotion ? 'go' : 'cant'}" data-act="motion">${s.reducedMotion ? 'On' : 'Off'}</button></div>
-        <p class="muted">Build ${PE.BUILD.startsWith('__') ? 'dev' : esc(PE.BUILD)} · Balance table v${g().B.tableVersion} (provisional)</p>
+        <p class="muted">Build ${PE.BUILD.startsWith('__') ? 'dev' : esc(PE.BUILD)}</p>
         <p class="muted">A fictional game for adults. Nothing here is real advice or a real product.</p>`;
     },
     actions: { motion() { const s = PE.App.state.settings; s.reducedMotion = !s.reducedMotion; PE.App.saveGame(); } },

@@ -14,7 +14,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_rainbow', name: 'Roadtrip Rainbow', wall: 0x2f4a6e, floor: 0x4a3f5e },
     items: [
       { id: 'evt_rainbow_title', name: 'Title: Rainbow Roadtripper', cost: 80, currency: 'festivalTickets', grants: { title: 'Rainbow Roadtripper' } },
-      { id: 'evt_rainbow_theme', name: 'Facility theme: Roadtrip Rainbow', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_rainbow' } },
+      { id: 'evt_rainbow_theme', name: 'Room theme: Roadtrip Rainbow', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_rainbow' } },
     ],
   },
   {
@@ -23,7 +23,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_cosmic', name: 'Cosmic Carnival', wall: 0x25145c, floor: 0x3a2a70 },
     items: [
       { id: 'evt_cosmic_title', name: 'Title: Carnival Comet', cost: 80, currency: 'festivalTickets', grants: { title: 'Carnival Comet' } },
-      { id: 'evt_cosmic_theme', name: 'Facility theme: Cosmic Carnival', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_cosmic' } },
+      { id: 'evt_cosmic_theme', name: 'Room theme: Cosmic Carnival', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_cosmic' } },
     ],
   },
   {
@@ -32,7 +32,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_neon', name: 'Night Market', wall: 0x10082e, floor: 0x2a1650 },
     items: [
       { id: 'evt_neon_title', name: 'Title: Night Market Regular', cost: 80, currency: 'festivalTickets', grants: { title: 'Night Market Regular' } },
-      { id: 'evt_neon_theme', name: 'Facility theme: Night Market', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_neon' } },
+      { id: 'evt_neon_theme', name: 'Room theme: Night Market', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_neon' } },
     ],
   },
   {
@@ -41,7 +41,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_peace', name: 'Peace & Petals', wall: 0x5c3a56, floor: 0x5a4a50 },
     items: [
       { id: 'evt_peace_title', name: 'Title: Petal Pusher', cost: 80, currency: 'festivalTickets', grants: { title: 'Petal Pusher' } },
-      { id: 'evt_peace_theme', name: 'Facility theme: Peace & Petals', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_peace' } },
+      { id: 'evt_peace_theme', name: 'Room theme: Peace & Petals', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_peace' } },
     ],
   },
   {
@@ -50,7 +50,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_disco', name: 'Harvest Disco', wall: 0x4a1f55, floor: 0x5c3a1f },
     items: [
       { id: 'evt_disco_title', name: 'Title: Harvest Moves', cost: 80, currency: 'festivalTickets', grants: { title: 'Harvest Moves' } },
-      { id: 'evt_disco_theme', name: 'Facility theme: Harvest Disco', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_disco' } },
+      { id: 'evt_disco_theme', name: 'Room theme: Harvest Disco', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_disco' } },
     ],
   },
   {
@@ -59,7 +59,7 @@ globalThis.PE.Data.events = [
     roomTheme: { id: 'evt_galaxy', name: 'Galaxy Groove', wall: 0x0e1a4a, floor: 0x1f2c66 },
     items: [
       { id: 'evt_galaxy_title', name: 'Title: Galactic Groover', cost: 80, currency: 'festivalTickets', grants: { title: 'Galactic Groover' } },
-      { id: 'evt_galaxy_theme', name: 'Facility theme: Galaxy Groove', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_galaxy' } },
+      { id: 'evt_galaxy_theme', name: 'Room theme: Galaxy Groove', cost: 300, currency: 'festivalTickets', grants: { theme: 'evt_galaxy' } },
     ],
   },
 ];

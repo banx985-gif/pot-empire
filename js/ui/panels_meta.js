@@ -41,7 +41,7 @@
     },
     actions: {
       claim(kind, id) { paid(g().meta.claimTask(kind, id)); },
-      wheel() { const r = g().meta.spinWheel(); if (r.ok) PE.Dom.toast(`Prize: ${r.text}`, 'big', 'RWD-03'); PE.App.saveGame(); },
+      wheel() { const r = g().meta.spinWheel(); if (r.ok) PE.Dom.toast(`Prize: ${r.text}`, 'big', 'RWD-03'); else PE.Dom.toast('Already spun today. Back tomorrow!'); PE.App.saveGame(); },   // job 52: the spent button answers too
       inbox(id) { paid(g().meta.claimInbox(id.replace(/~/g, ':'))); },
     },
   };
@@ -72,7 +72,7 @@
         <div class="grow">${PE.Plates.name('RIVAL', esc(r.name))}<small>${esc(r.text)}</small><small>${fmt(Math.min(r.progress, r.target))} / ${fmt(r.target)}</small>${bar(r.progress / r.target)}</div>
         ${r.beaten ? '<span class="tag go">Beaten</span>' : r.done ? `<button class="btn small go" data-act="beat:${r.id}">Claim</button>` : ''}</div>`).join('');
     },
-    actions: { beat(id) { paid(g().meta.beatRival(id)); }, story(id) { PE.Story.show(id); } },
+    actions: { beat(id) { paid(g().meta.beatRival(id)); }, story(id) { PE.Story.show(id, true); } },
   };
 
   PE.Panels.festival = {
