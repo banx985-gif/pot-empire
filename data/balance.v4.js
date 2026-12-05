@@ -319,6 +319,32 @@ globalThis.PE.Data.balance = {
     expansion: { valueBonus: 0.04, costMult: 2, costGrowth: 1.09 },
   },
 
+  // Job 53: outdoor grow fields (js/logic/fields.js). Aaron: "squares of dirt to plant in, no hydro, water you can
+  // upgrade to a better sprinkler, more plots. Same seeds, grows slower and not as good quality, but you can plant more."
+  // The numbers are STAND-INS, checked by tests/fields.test.js (a full field never out-earns a grow room of the same
+  // cost) and tools/long_game_sim.js (finishing everything still takes over a year).
+  fields: {
+    source: 'Aaron, 2 Dec 2026 (job 53). Numbers are STAND-INS.',
+    // One field per district, on one of the district's spare clearings (lot: its place in the layout's spareLots).
+    // cost: about two of the district's grow stations. valueMult: an extra for that field's plants (1 = none).
+    rows: [
+      { id: 'FLD-1', name: 'Sunny Patch', district: 'D1', lot: 3, level: 5, cost: 2000, valueMult: 1 },
+      { id: 'FLD-2', name: 'Market Allotment', district: 'D2', lot: 2, level: 15, cost: 60000, valueMult: 1 },
+      { id: 'FLD-3', name: 'Park Meadow', district: 'D3', lot: 4, level: 30, cost: 30000000, valueMult: 1 },
+      { id: 'FLD-4', name: 'Heights Farm', district: 'D4', lot: 1, level: 48, cost: 30000000000, valueMult: 1 },
+    ],
+    startSize: 3,                       // 3 x 3 plots to start; each upgrade adds a row and a column, up to 6 x 6
+    sizeCostMult: [3, 9, 27],           // the upgrade to 4 x 4, 5 x 5 and 6 x 6 costs the field's price times these
+    sprinklerCostMult: [1, 2.5, 6, 15, 40],   // sprinkler levels 1 to 5, times the field's price
+    sprinklerAwayHours: [1, 3, 6, 12, 24],    // how long each sprinkler level keeps watering after you leave
+    growMult: 2,                        // grows twice as slowly as the same strain indoors
+    valueMult: 0.7,                     // and a plant sells for a bit less (times your best grow station's model and building)
+    qualityScore: -15,                  // a lower quality roll than indoors...
+    maxGrade: 2,                        // ...and never above Premium (the top two grades, Top Shelf and Exotic, are indoor only)
+    waterSeconds: 1800,                 // a watered plot stays wet this long (the same as a station's meter indoors)
+    xpShare: 0.5,                       // a field plant gives half the player XP and mastery of an indoor harvest
+  },
+
   districts: {
     source: 'STAND-IN. The bible has districts for relics and prestige but does not list them.',
     rows: [

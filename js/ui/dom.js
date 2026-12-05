@@ -296,6 +296,13 @@
         if (g.facilities.canBuyStation(fid)) bar += `<button class="btn buy" data-act="buyStation">+ Station ${money(g.facilities.nextStationCost(fid))}</button>`;
       }
       if (route && route.name === 'empire' && !Dom.panelRoute && PE.MapBar) bar = PE.MapBar.html();
+      // Job 53: in an outdoor field, the upgrades: one more row and column, and the next sprinkler.
+      if (route && route.name === 'field' && !Dom.panelRoute && g.fields.get(route.params.fid)) {
+        const fid = route.params.fid, f = g.fields.get(fid);
+        const grow = g.fields.nextSizeCost(fid), spr = g.fields.nextSprinklerCost(fid);
+        if (grow !== null) bar += `<button class="btn buy" data-act="fieldGrow">+ Row ${f.size + 1}x${f.size + 1} ${money(grow)}</button>`;
+        if (spr !== null) bar += `<button class="btn go" data-act="fieldSprinkler">${icon('ACT-04', 24)}Sprinkler ${f.sprinkler + 1} ${money(spr)}</button>`;
+      }
       if (route && (route.name === 'bizroom' || route.name === 'depot' || route.name === 'office') && !Dom.panelRoute) bar = `<button class="btn go" data-act="manage">${icon('BIZ-06', 24)}Manage</button>`;
       this.set('actionbar', bar);
       if (PE.GrowTools) PE.GrowTools.sync();
@@ -318,6 +325,16 @@
       replantAll() { PE.App.g.grow.replantAll(PE.App.router.current().params.fid); },
       lounge() { PE.App.openPanel('lounge', { fid: PE.App.router.current().params.fid }); },
       manage() { PE.App.openPanel('business', { fid: PE.App.router.current().params.fid }); },
+      fieldGrow() {
+        const r = PE.App.g.fields.grow(PE.App.router.current().params.fid);
+        if (!r.ok) PE.Dom.toast(r.why === 'cash' ? 'Not enough cash yet' : 'As big as it gets');
+        else { PE.Sound.play('upgrade'); PE.Dom.toast(`Your field is ${r.size} x ${r.size} now`, '', 'ACT-06'); PE.App.saveGame(); }
+      },
+      fieldSprinkler() {
+        const r = PE.App.g.fields.upgradeSprinkler(PE.App.router.current().params.fid);
+        if (!r.ok) PE.Dom.toast(r.why === 'cash' ? 'Not enough cash yet' : 'The best sprinkler there is');
+        else { PE.Sound.play('upgrade'); PE.Dom.toast(`Sprinkler level ${r.level}: it waters for you while you play and ${PE.App.g.B.fields.sprinklerAwayHours[r.level - 1]} h after you leave`, '', 'ACT-04'); PE.App.saveGame(); }
+      },
       buyStation() {
         const r = PE.App.g.facilities.buyStation(PE.App.router.current().params.fid);
         if (!r.ok) PE.Dom.toast(r.why === 'cash' ? 'Not enough cash yet' : 'Not available yet');

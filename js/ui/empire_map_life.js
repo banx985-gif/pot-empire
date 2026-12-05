@@ -573,7 +573,9 @@
   proto.buildLots = function buildLots() {
     const L = this.layout;
     const props = L.props || [];
-    this.lotSigns = (L.spareLots || []).filter((s) => !props.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < 46)).map((s) => {
+    // Job 53: a clearing that holds an outdoor field you can buy (or own) has no sign.
+    const fieldLots = this.g.fields.forDistrict(this.district).filter((r) => this.g.fields.isOwned(r.id) || this.g.fields.isAvailable(r.id)).map((r) => L.spareLots[r.lot]);
+    this.lotSigns = (L.spareLots || []).filter((s) => !props.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < 46) && !fieldLots.includes(s)).map((s) => {
       const c = this.add.container(s.x, s.y).setDepth(s.y);
       const G = this.add.graphics();
       G.fillStyle(0x000000, 0.25).fillEllipse(0, 2, 70, 16);

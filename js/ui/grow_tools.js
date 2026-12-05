@@ -32,7 +32,11 @@
   // (5 benches, in room units, so zooming doesn't change it), 4x a normal throw for the same flick, and its loop hugs
   // the line it was thrown along (out along the row and back), instead of swinging wide.
   const BOOMERANG = { reachBenches: 5.3, speedX: 4, sideWorld: 40, maxMs: 1500 };   // sideWorld: its loop's width, in room units
-  const scene = () => { const s = PE.App.game.scene.getScene('garage'); return s && s.scene.isActive() && s.ready ? s : null; };
+  // The grow room, or (job 53) an outdoor field: the seed stash and the flick work the same in both.
+  const scene = () => {
+    for (const key of ['garage', 'field']) { const s = PE.App.game.scene.getScene(key); if (s && s.scene.isActive() && s.ready) return s; }
+    return null;
+  };
   const fidNow = () => PE.App.router.current().params.fid;
   const RARITY_ORDER = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Uncommon', 'Common'];
 
@@ -61,6 +65,8 @@
       const g = PE.App.g;
       const last = [];
       g.grow.eachStation((f, si, st) => { if (f === fid) for (const s of st.lastStrains) if (s && !last.includes(s)) last.push(s); });
+      const fld = g.fields && g.fields.get(fid);
+      if (fld && fld.lastStrain) last.push(fld.lastStrain);
       const owned = PE.Data.strains.filter((s) => g.grow.isStrainUnlocked(s.id));
       const fresh = (id) => (g.grow.isNewStrain ? g.grow.isNewStrain(id) : false);
       owned.sort((a, b) => {
@@ -83,7 +89,7 @@
       const el = $('tools');
       if (el) el.hidden = true;
       const route = PE.App.router.current();
-      const on = !!route && route.name === 'garage' && !PE.Dom.panelRoute;
+      const on = !!route && (route.name === 'garage' || route.name === 'field') && !PE.Dom.panelRoute;
       Tools.syncJar(on);
       if (!on) Tools.closeStash();
     },
@@ -150,6 +156,7 @@
     potOnPage(si, pi) {
       const s = scene();
       if (!s) return null;
+      if (s.isField) return s.plotOnPage(pi);
       const st = s.stationData(si);
       const pos = s.room.stations[si];
       const spot = PE.Layout.potSpot(PE.Data, st.model, pi, st.levels.pots, s.faceOf(si));
@@ -270,6 +277,13 @@
     },
     plantSeed(strain, si, pi) {
       const g = PE.App.g, fid = fidNow();
+      if (g.fields && g.fields.get(fid)) {
+        if (!g.fields.plant(fid, pi, strain)) return false;
+        PE.Sound.play('plant');
+        PE.App.state.ui.seedHandSeen = true;
+        PE.App.saveGame();
+        return true;
+      }
       const st = g.grow.stationOf(fid, si);
       if (!st || st.pots[pi]) return false;
       if (!g.grow.plant(fid, si, pi, strain)) return false;
@@ -351,6 +365,11 @@
       for (const yy of [y, y - 40]) {
         const hit = Tools.hitAtPage(x, yy);
         if (!hit || hit.ghost || hit.pump || hit.spray || hit.pi === null || hit.pi === undefined) continue;
+        if (hit.field) {
+          const fp = g.fields.get(fid).plots[hit.pi];
+          if (fp && g.now() >= fp.readyMs && g.fields.harvest(fid, hit.pi)) { Tools.pop(x, yy); Tools.drag && (Tools.drag.cut += 1); PE.App.saveGame(); return true; }
+          continue;
+        }
         const p = g.grow.stationOf(fid, hit.si).pots[hit.pi];
         if (p && g.now() >= p.readyMs && g.grow.harvest(fid, hit.si, hit.pi)) { Tools.pop(x, yy); Tools.drag && (Tools.drag.cut += 1); PE.App.saveGame(); return true; }
       }
@@ -442,6 +461,7 @@
     pagePerWorld() {
       const s = scene();
       if (!s) return 0.1;
+      if (s.isField) return s.pagePerWorld();
       const r = s.game.canvas.getBoundingClientRect();
       return s.cameras.main.zoom * (r.width / s.scale.width);
     },
@@ -449,6 +469,7 @@
     boomerangReach() {
       const s = scene();
       if (!s) return THROW_MAX * 3;
+      if (s.isField) return Math.max(THROW_MAX, s.rowReach());   // job 53: a whole row of plots
       const k = Tools.pagePerWorld();
       const bench = s.room.box.halfW * 2 + PE.Layout.WORLD.walkGap;
       return Math.max(THROW_MAX, BOOMERANG.reachBenches * bench * k);

@@ -237,11 +237,17 @@
         app.openPanel('business', params);
       }
     };
+    // Job 53: into an outdoor field (js/ui/field_room.js).
+    app.goToField = (id) => {
+      popPanels();
+      const top = router.current();
+      if (top.name === 'field') router.replace('field', { fid: id }); else router.go('field', { fid: id });
+    };
     app.currentTab = () => {
       const top = router.current();
       if (!top) return null;
       if (top.name === 'garage') return 'grow';
-      return ({ bizroom: 'empire', depot: 'empire', office: 'empire', empire: 'empire', collection: 'collection', contracts: 'contracts', shop: 'shop' })[top.name] || null;
+      return ({ field: 'empire', bizroom: 'empire', depot: 'empire', office: 'empire', empire: 'empire', collection: 'collection', contracts: 'contracts', shop: 'shop' })[top.name] || null;
     };
     app.navTo = (id) => {
       if (id === 'grow') { app.goToRoom(app.state.ui.lastRoom || 'F01'); return; }

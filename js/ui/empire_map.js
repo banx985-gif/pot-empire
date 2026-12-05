@@ -88,6 +88,7 @@
       this.freeOtherDistrictArt();
       this.buildBuildings();
       this.buildFeatures();
+      if (this.buildFields) this.buildFields();   // job 53: the outdoor fields (js/ui/field_map.js)
       // Job 32: Aaron's plates for the plots' signs. Once they're here the plots are redrawn with them.
       PE.Plates.textures(this, ['PRICE-FORSALE', 'LBL-LIGHT-01'], () => {
         if (!this.views || !this.sys.isActive()) return;
@@ -409,6 +410,7 @@
         v.bubble.c.setVisible(showBubble);
         if (showBubble) { this.drawBubble(v.bubble, st); v.bubble.c.setScale(k); }
       }
+      if (this.refreshFields) this.refreshFields();
       if (this.refreshLife) this.refreshLife();
       // Something off the side of the screen needs you: a red arrow points to it.
       const seen = this.cameras.main.worldView;
@@ -595,6 +597,7 @@
       const pt = this.cameras.main.getWorldPoint(sx, sy);
       const k = PE.App.dpr / this.cameras.main.zoom;
       if (this.tapLife && this.tapLife(pt.x, pt.y, k)) return;
+      if (this.tapField && this.tapField(pt.x, pt.y, k)) return;   // job 53
       // Bubbles first: they sit on top, and "ready" ones collect.
       for (const v of this.views.values()) {
         if (!v.bubble.c.visible) continue;
