@@ -162,7 +162,7 @@
     canAskNow() {
       const app = PE.App, top = app.router.current();
       if (!top || top.name === 'title' || !PE.AgeGate.answered() || app.g.tutorial.active()) return false;
-      if (PE.Dom.modalNow || PE.Dom.panelRoute || PE.Dom.isTouching() || (PE.Intro && PE.Intro.open)) return false;
+      if (PE.Dom.modalNow || PE.Dom.panelRoute || PE.Dom.isTouching()) return false;
       if ((PE.HelperUI && PE.HelperUI.now) || (PE.ChestReveal && PE.ChestReveal.now)) return false;
       const cel = document.getElementById('celebrate');
       return !(cel && !cel.hidden);

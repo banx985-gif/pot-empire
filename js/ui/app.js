@@ -90,7 +90,6 @@
     PE.Settings.init();
     PE.AgeGate.init();
     PE.Tutorial.init();
-    PE.Intro.init();
     PE.EdgeArrows.init();
     PE.GrowTools.init();
     PE.Juice.init();

@@ -63,7 +63,6 @@
         ${toggle('pretendShop', 'Pretend payments and ads', 'For testing only: no real money, no real ads')}
         <h4>${PE.Dom.icon('SYS-02', 20)} How to play</h4>
         <button class="btn wide go" data-act="replayGuide">${PE.Dom.icon('SYS-02', 22)}Replay tutorial</button>
-        <button class="btn wide plain" data-act="replayIntro">Replay intro</button>
         <button class="btn wide plain" data-act="watchIntro">Watch intro video</button>
         ${PE.HelperArt.says(PE.Data.helperSprites.screens.howToPlay, PE.Data.helperSprites.words.howToPlay, 'Leafy')}
         <button class="btn wide plain" data-act="help">${PE.Dom.icon('SYS-02', 22)}Help: how each place works</button>
@@ -92,8 +91,7 @@
       report() { PE.Tester.sendReport(); },
       restorePurchases() { PE.Store.restore(); },
       replayList() { PE.App.router.go('helperReplay', {}); },
-      replayIntro() { PE.Intro.show(true); },
-      watchIntro() { PE.Opener.replay(); },   // job 40: Aaron's opener video again (changes nothing saved)
+      watchIntro() { PE.Opener.replay(); },   // job 40: Aaron's opener again, scene by scene since job 55 (changes nothing saved)
       replayGuide() {
         g().tutorial.replay();
         PE.App.saveGame();

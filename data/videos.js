@@ -2,8 +2,28 @@
 (globalThis.PE = globalThis.PE || {}).Data = globalThis.PE.Data || {};
 globalThis.PE.Data.videos = {
  "opener": {
-  "file": "assets/video/opener.mp4",
-  "seconds": 13.92
+  "scenes": [
+   {
+    "file": "assets/video/open1.mp4",
+    "seconds": 3.04
+   },
+   {
+    "file": "assets/video/open2.mp4",
+    "seconds": 3.04
+   },
+   {
+    "file": "assets/video/open3.mp4",
+    "seconds": 3.04
+   },
+   {
+    "file": "assets/video/open4.mp4",
+    "seconds": 3.04
+   },
+   {
+    "file": "assets/video/open5.mp4",
+    "seconds": 3
+   }
+  ]
  },
  "shop": null
 };

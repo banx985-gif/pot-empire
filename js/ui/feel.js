@@ -1,4 +1,4 @@
-// Small things that make the first minutes feel good (job 10): the loading screen ending, the intro comic, and the red arrows at the edge of the screen. No game rules here.
+// Small things that make the first minutes feel good (job 10): the loading screen ending and the red arrows at the edge of the screen. No game rules here.
 (function (PE) {
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -20,50 +20,7 @@
     },
   };
 
-  // ---- The intro comic: Aaron's INTRO-01..04 pictures, the headline written live in each sky. Skippable; Settings replays it.
-  const Intro = {
-    at: 0,
-    open: false,
-    onEnd: null,
-    init() {
-      PE.Dom.attachTaps($('intro'), (act) => {
-        if (act === 'skip') Intro.close();
-        else if (act === 'next') Intro.step(Intro.at + 1);
-      });
-    },
-    // A new player sees it once, before their very first go.
-    due() {
-      const g = PE.App.g, ui = PE.App.state.ui;
-      return g.tutorial.active() && !ui.introSeen && g.tutorial.stepIndex() === 0 && !PE.App.state.tutorial.replay;
-    },
-    show(replay) {
-      Intro.open = true;
-      Intro.replay = !!replay;
-      PE.App.state.ui.introSeen = true;
-      PE.App.saveGame();
-      Intro.step(0);
-    },
-    step(i) {
-      const list = PE.Data.tutorial.intro;
-      if (i >= list.length) { Intro.close(); return; }
-      Intro.at = i;
-      const p = list[i];
-      const pic = `<img class="full" src="assets/intro/${p.art}.webp" alt="" draggable="false"><h2 class="comic-head">${esc(p.head)}${p.sub ? `<span>${esc(p.sub)}</span>` : ''}</h2>`;
-      const el = $('intro');
-      el.innerHTML = `<div class="comic-page comic-pop">${pic}</div>
-        <p class="comic-cap">${esc(p.text)}</p>
-        <div class="comic-row"><button class="comic-skip" data-act="skip">Skip</button><span class="comic-dots">${list.map((_, k) => (k === i ? '●' : '○')).join('')}</span>
-        <button class="btn go" data-act="next">${i === list.length - 1 ? "Let's go!" : 'Next'}</button></div>`;
-      el.hidden = false;
-    },
-    close() {
-      Intro.open = false;
-      const el = $('intro');
-      el.hidden = true;
-      el.innerHTML = '';
-    },
-  };
-  PE.Intro = Intro;
+  // (Job 55: the intro picture story that used to play after the opener is gone; the opener tells the story now.)
 
   // ---- Red arrows: something off the side of the screen needs you --------------------------------------------------------
   const EdgeArrows = {

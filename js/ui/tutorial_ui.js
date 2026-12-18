@@ -92,9 +92,6 @@
       const g = PE.App.g;
       if (!g.tutorial.active()) { if (!$('tutor').hidden) Tutorial.hide(); return; }
       if (Tutorial.paused()) { Tutorial.hide(); return; }
-      // The very first time: the story first.
-      if (PE.Intro.open) { Tutorial.hide(); return; }
-      if (PE.Intro.due()) { PE.Intro.show(); Tutorial.hide(); return; }
       g.tutorial.update();
       Tutorial.draw();
     },

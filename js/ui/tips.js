@@ -35,7 +35,7 @@
       const app = PE.App;
       const top = app.router.current();
       if (!top || top.name === 'title' || !PE.AgeGate.answered() || app.g.tutorial.active()) return true;
-      if (PE.Dom.panelRoute || PE.Dom.modalNow || (PE.Intro && PE.Intro.open)) return true;
+      if (PE.Dom.panelRoute || PE.Dom.modalNow) return true;
       return !$('hud') || $('hud').hidden;
     },
     // Called often (every half second, and when the top bar redraws).
