@@ -188,7 +188,8 @@ globalThis.PE.Data.balance = {
       { every: 25, cashLevels: 15, gems: 5, researchTokens: 10 },
       { every: 10, cashLevels: 8, gems: 0, researchTokens: 5 },
     ],
-    titleRanks: [100, 250, 500, 1000],
+    // Job 56 (Aaron, 12 Dec): the last ranks a keen daily player reaches in about a year (pacing bots: rank ~116 on day 365).
+    titleRanks: [100, 105, 110, 115],
   },
 
   chests: {

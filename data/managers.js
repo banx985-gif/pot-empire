@@ -4,7 +4,7 @@ globalThis.PE.Data.managers = [
   {"id":"M01","name":"Barry Bongwater"},
   {"id":"M02","name":"Lola Leaf"},
   {"id":"M03","name":"Mellow Mel"},
-  {"id":"M04","name":"Sunny Sprout"},
+  {"id":"M04","name":"Sunny Ray"},
   {"id":"M05","name":"Duke Dirt"},
   {"id":"M06","name":"Trixie Trichome"},
   {"id":"M07","name":"Nina Neon"},

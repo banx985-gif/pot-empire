@@ -26,6 +26,12 @@
       return Math.round(B.chests.collectionTokensBase + B.chests.collectionTokensPerLevel * level);
     }
 
+    // Job 56: the rank titles moved down to 100/105/110/115. A save already past one of them gets it on load.
+    for (const r of B.player.titleRanks) {
+      const t = `Rank ${r} Tycoon`;
+      if (state.player.level >= r && !state.player.titles.includes(t)) state.player.titles.push(t);
+    }
+
     let levelCash = 0, levelChest = false;   // job 38: what the last level paid in cash (an ad may double it)
     function grantLevel(level) {
       const row = ladder.get(level);
@@ -63,7 +69,7 @@
             g.earn('researchTokens', m.researchTokens, 'rank');
             unlocked.push(`Rank ${level} milestone reward`);
           }
-          if (B.player.titleRanks.includes(level)) {
+          if (B.player.titleRanks.includes(level) && !state.player.titles.includes(`Rank ${level} Tycoon`)) {
             state.player.titles.push(`Rank ${level} Tycoon`);
             unlocked.push(`Title: Rank ${level} Tycoon`);
           }
