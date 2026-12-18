@@ -953,6 +953,8 @@ button.gem-hit { font: inherit; background: none; border: 0; padding: 5px 0; mar
 button.gem-hit:active { transform: scale(0.92); }
 button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight: 900; color: #3d1466; background: #f6e7ff; border: 2px solid #3d1466; border-radius: 17px; height: 34px; min-width: 44px; padding: 0 12px 1px 7px; box-sizing: border-box; }
 #panel header .hdr-gems { flex: none; }
+/* Job 58l: on a full-screen menu the gems sit at the far end from the Back arrow. Beside it, a longer title's ribbon covered them. */
+#panel header > .closer.back ~ .hdr-gems { margin-left: auto; }
 #panel header .hdr-gems .gems { font-size: 14px; height: 32px; }
 #modal .card { position: relative; }
 /* Job 52: the card scrolls, so a chip sticking out over its top edge was cut in half. It sits inside now, over a little
@@ -998,14 +1000,13 @@ button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight
 /* Job 44: on a short phone the seed pop-up drops its hint line so it never covers the pot. */
 @media (max-height: 720px) { #seed-stash .stash-hint { display: none; } #seed-stash .stash-head { padding-bottom: 4px; } }
 
-/* Job 52: the fold's cover screen (280 across). A menu's title ribbon had the gems chip over its left end and the title cut to
-   "Gamin...": the chip loses its picture and the ribbon its wide ends. Rarity words in narrow cards may wrap. */
+/* Job 52: a fold's narrow cover screen (280 across): the gems chip in a menu loses its picture, so the title has room (job 58l
+   fits the ribbon itself, Dom.fitTitle). Rarity words in narrow cards may wrap. */
 @media (max-width: 319px) {
   #panel header .hdr-gems .ico { display: none; }
   #panel .item { flex-wrap: wrap; }
   #panel .item > .grow { min-width: 120px; }
   #panel header .hdr-gems .gems { padding: 0 9px 1px 9px !important; font-size: 13px; }
-  #panel header > h2:not(:has(img)) { padding-left: 24px !important; padding-right: 24px !important; min-width: 0 !important; max-width: calc(100% - 120px) !important; font-size: 16px; }
 }
 
 /* Job 58b: a red dot on a bottom-bar tab (Shop: the free daily gift is waiting). */

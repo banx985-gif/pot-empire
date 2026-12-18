@@ -104,6 +104,9 @@
       attachTaps($('actionbar'), (act) => this.runBar(act));
       attachTaps($('bottomnav'), (act) => this.runBar(act));
       setInterval(() => this.liveTick(), 1000);
+      // Job 58l: the phone was folded, unfolded or turned with a menu open. (Watches the menu's own width: the page's resize
+      // event comes before the new width is there.)
+      if (globalThis.ResizeObserver) new ResizeObserver(() => this.fitTitle()).observe($('panel'));
     },
 
     // The once-a-second redraw of menus with timers. Never while a finger is on the screen.
@@ -145,10 +148,44 @@
       const gemsBtn = this.panelRoute.name === 'shop' ? '' : `<button class="gem-hit hdr-gems" data-act="__gems" aria-label="Rainbow Gems: get more"><span class="gems">${icon('CUR-02', 22)}${PE.Money.format(PE.App.g.state.currencies.rainbowGems)}</span></button>`;
       el.innerHTML = `<div class="box"><header><button data-act="__close" class="closer ${def.sheet ? "" : "back"}" aria-label="${def.sheet ? "Close" : "Back"}">${icon(def.sheet ? "SYS-04" : "SYS-03", 30)}</button><h2>${esc(title)}</h2>${gemsBtn}</header><div class="scroll">${body}</div></div>`;
       el.hidden = false;
+      this.fitTitle();
       const nowScroll = el.querySelector('.scroll');
       if (nowScroll) nowScroll.scrollTop = top;
       // Keeps the row you came for lit up when the menu redraws itself.
       if (this.spotSel && !fresh) { const sp = el.querySelector(this.spotSel); const row = sp && (sp.closest('.item') || sp); if (row) row.classList.add('spot'); } else if (fresh) this.spotSel = null;
+    },
+
+    // Job 58l: the title ribbon only ever uses the gap between the buttons at the two ends of a menu's top bar (Back or
+    // Close, and the gem counter), so it can't cover them. It sits in the middle of the bar when it fits there and slides
+    // over when it doesn't. A long title gets smaller letters first, then two lines: never cut off with dots.
+    fitTitle() {
+      const bar = $('panel').querySelector('header'), h2 = bar && bar.querySelector('h2');
+      if (!h2) return;
+      h2.style.cssText = '';
+      h2.classList.remove('lines');
+      bar.style.minHeight = '';
+      if (getComputedStyle(h2).position !== 'absolute') return;   // no ribbon picture: a plain title, already in its own gap
+      const W = bar.clientWidth, EDGE = 8, GAP = 6;
+      if (!W) return;
+      let left = EDGE, right = W - EDGE;
+      for (const b of bar.querySelectorAll('button')) {
+        if (b.offsetLeft + b.offsetWidth / 2 < W / 2) left = Math.max(left, b.offsetLeft + b.offsetWidth + GAP);
+        else right = Math.min(right, b.offsetLeft - GAP);
+      }
+      const room = right - left, st = h2.style;
+      st.maxWidth = 'none';
+      st.minWidth = Math.min(150, room) + 'px';
+      const look = (size, side) => { st.fontSize = size + 'px'; st.paddingLeft = st.paddingRight = side + 'px'; };
+      const oneLine = [[18, 46], [17, 43], [16, 41], [15, 40], [14, 39]].some(([size, side]) => { look(size, side); return h2.offsetWidth <= room; });
+      if (!oneLine) {
+        h2.classList.add('lines');
+        st.width = room + 'px';
+        // Two lines, with no single word wider than the ribbon's flat middle. (On a fold's narrow cover: the smallest letters.)
+        [[16, 41], [15, 39], [14, 36], [13, 34], [12, 31]].some(([size, side]) => { look(size, side); return h2.scrollWidth <= h2.clientWidth && h2.clientHeight - 17 <= size * 1.15 * 2 + 2; });
+      }
+      const half = h2.offsetWidth / 2;
+      st.left = Math.max(left + half, Math.min(right - half, W / 2)) + 'px';
+      if (h2.offsetHeight + 6 > bar.offsetHeight) bar.style.minHeight = h2.offsetHeight + 6 + 'px';
     },
 
     runAction(act) {

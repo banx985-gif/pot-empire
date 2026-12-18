@@ -80,7 +80,9 @@
         // (A :has can't hold another :has, so the bar is set up for the ribbon whatever its title is.)
         rule('#panel header', 'position: relative; min-height: 46px;');
         rule('#panel header > .closer:not(.back)', 'margin-left: auto;');
-        rule('#panel header > h2:not(:has(img))', `position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: none; margin: 0; box-sizing: border-box; min-width: 150px; max-width: calc(100% - 104px); padding: 7px 46px 10px; text-align: center; color: #fff; ${OUTLINE} overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; border: 1px solid transparent; ${Plates.slice('RIB-02')} ${Plates.widths('RIB-02', 42)}`);
+        // (Job 58l: Dom.fitTitle keeps it clear of the buttons at both ends, whatever the title and the screen.)
+        rule('#panel header > h2', `position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); flex: none; margin: 0; box-sizing: border-box; min-width: 150px; max-width: calc(100% - 104px); padding: 7px 46px 10px; text-align: center; color: #fff; ${OUTLINE} overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; border: 1px solid transparent; ${Plates.slice('RIB-02')} ${Plates.widths('RIB-02', 42)}`);
+        rule('#panel header > h2.lines', 'white-space: normal; line-height: 1.15; text-wrap: balance;');
       }
       if (has('RIB-01')) rule('#modal .card > h3:not(:has(img)):not(:empty)', `width: fit-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 12px; padding: 9px 50px 14px; text-align: center; color: #fff; ${OUTLINE} border: 1px solid transparent; ${Plates.slice('RIB-01')} ${Plates.widths('RIB-01', 54)}`);
       if (has('RIB-03')) rule('#panel .scroll > h4:not(.staff-head)', `width: fit-content; max-width: 100%; box-sizing: border-box; margin-left: auto; margin-right: auto; padding: 5px 40px 9px; text-align: center; color: #fff; ${OUTLINE} border: 1px solid transparent; ${Plates.slice('RIB-03')} ${Plates.widths('RIB-03', 36)}`);
