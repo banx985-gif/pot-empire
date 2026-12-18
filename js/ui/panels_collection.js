@@ -32,7 +32,7 @@
     if (it.effectKey === 'qualityFloor') return 'Nothing sells below Fine';
     if (it.effectKey === 'qualityScore') return `+${it.magnitude} quality score`;
     if (it.effectKey === 'reputation') return `+${it.magnitude} reputation`;
-    if (it.effectKey === 'vipRefresh') return `+${it.magnitude} VIP reroll a day`;
+    if (it.effectKey === 'vipRefresh') return `+${Math.floor(it.magnitude)} delivery order reroll a day`;
     if (it.effectKey === 'productSku') return `Crop x${it.magnitude}`;
     return `+${percent(it.magnitude)} ${NICE[it.effectKey] || it.effectKey}`;
   }

@@ -30,6 +30,7 @@
       video.muted = level <= 0;
       video.volume = Math.min(1, Math.max(0, level));
       const run = Opener.now = { el, video, flag: opts.flag, shown: -1, ended: false, how: null, t0: performance.now(), skipAt: null };
+      run.finish = (how) => finish(how);   // job 58b: the phone's Back ends it
       if (PE.Sound) { PE.Sound.hold = true; PE.Sound.syncMusic(); }
       let finished = false;
       const finish = (how) => {

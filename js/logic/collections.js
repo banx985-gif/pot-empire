@@ -58,13 +58,14 @@
         for (const id of ids) {
           const r = all.get(id);
           if (!r) continue;
-          out.push({ key: r.effectKey, value: r.magnitude, group: `${r.stackingGroup}:${district}`, scope: EMPIRE_WIDE.has(r.effectKey) ? {} : { district } });
+          // Job 58b: an empire-wide bonus (festival points, research...) counts once, the strongest, not once per district.
+          out.push({ key: r.effectKey, value: r.magnitude, group: EMPIRE_WIDE.has(r.effectKey) ? r.stackingGroup : `${r.stackingGroup}:${district}`, scope: EMPIRE_WIDE.has(r.effectKey) ? {} : { district } });
           sets[r.set] = (sets[r.set] || 0) + 1;
         }
         for (const [set, n] of Object.entries(sets)) {
           if (n < 3) continue;
           const b = C.relics.find((r) => r.set === set).setBonus;
-          out.push({ key: b.effectKey, value: b.magnitude, group: `${b.stackingGroup}:${district}`, scope: EMPIRE_WIDE.has(b.effectKey) ? {} : { district } });
+          out.push({ key: b.effectKey, value: b.magnitude, group: EMPIRE_WIDE.has(b.effectKey) ? b.stackingGroup : `${b.stackingGroup}:${district}`, scope: EMPIRE_WIDE.has(b.effectKey) ? {} : { district } });
         }
       }
       for (const [fid, ids] of Object.entries(col().stickersByBusiness)) {
@@ -72,6 +73,12 @@
           const s = all.get(id);
           if (s) out.push({ key: s.effectKey, value: s.magnitude, group: `${s.stackingGroup}:${fid}`, scope: { facility: fid }, when: 'family', family: s.family });
         }
+      }
+      // Job 58b: a Collector Tin's "festival points" bonus counts empire-wide while it is on a product (the strongest
+      // tin counts). Before, nothing read it. Other packaging bonuses are read per product by the shops (business.js).
+      for (const id of Object.values(col().packagingBySku || {})) {
+        const k = all.get(id);
+        if (k && EMPIRE_WIDE.has(k.effectKey)) out.push({ key: k.effectKey, value: k.magnitude, group: k.stackingGroup, scope: {} });
       }
       for (const [fid, sockets] of Object.entries(col().decorByFacility)) {
         const sets = {};

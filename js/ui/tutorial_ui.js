@@ -82,6 +82,17 @@
       setInterval(() => Tutorial.hintTick(), 3000);
     },
     // Not while something else has to be answered first.
+    // Job 58b: on the guide's drag steps the dimmed part lets fingers through (a drag starts in the seed pop-up and a
+    // flick sweeps across the room), so a plain TAP outside the spotlight is ignored here instead. x, y: page points
+    // on the game (the same as the overlay's). A little slack round the spotlight for big fingers.
+    blocksTap(x, y) {
+      const g = PE.App && PE.App.g;
+      const s = g && g.tutorial.active() ? g.tutorial.step() : null;
+      const h = Tutorial.hole;
+      if (!s || !s.drag || !h || $('tutor').hidden) return false;
+      const slack = 24;
+      return x < h.x - slack || x > h.x + h.w + slack || y < h.y - slack || y > h.y + h.h + slack;
+    },
     paused() {
       const top = PE.App.router.current();
       return !top || top.name === 'title' || !!PE.Dom.modalNow || !!PE.ChestReveal.now || !PE.AgeGate.answered();
@@ -109,7 +120,7 @@
       Tutorial.box = null;
       Tutorial.draw(true);
     },
-    hide() { const el = $('tutor'); el.hidden = true; el.innerHTML = ''; el.className = ''; document.body.classList.remove('tut-open'); Tutorial.stopHand(); Tutorial.shownStep = null; Tutorial.box = null; },
+    hide() { const el = $('tutor'); el.hidden = true; el.innerHTML = ''; el.className = ''; document.body.classList.remove('tut-open', 'tut-drag'); Tutorial.hole = null; Tutorial.stopHand(); Tutorial.shownStep = null; Tutorial.box = null; },
     draw(force) {
       const g = PE.App.g;
       const s = g.tutorial.step();
@@ -117,7 +128,8 @@
       if (PE.Dom.isTouching() && !force) return;
       const el = $('tutor');
       const speed = s.speedUp && g.tutorial.canSpeedUp();
-      const sig = s.id + (speed ? 'S' : '');
+      const goOn = g.tutorial.waitWithoutSpeedUp();   // job 58b: a Continue button when there's no free grow
+      const sig = s.id + (speed ? 'S' : '') + (goOn ? 'C' : '');
       if (Tutorial.shownStep !== sig) {
         Tutorial.shownStep = sig;
         Tutorial.box = null;
@@ -132,8 +144,8 @@
         } else {
           // A spiky tip: one line, no button, gone when the thing is done.
           el.innerHTML = `${dims}<div class="tut-arrow">${icon('UPG-06', 54)}</div><div class="tut-hand" hidden>${PE.GrowTools.HAND}</div>
-            <div class="tut-tip"><b class="sr">${esc(who)}: </b>${esc(s.text)}</div>
-            <div class="tip-row">${speed ? `<button class="btn small go" data-act="speed">${icon('STA-04', 18)}Grow it now</button>` : ''}<button class="tut-skip" data-act="skip">Skip guide</button></div>`;
+            <div class="tut-tip"><b class="sr">${esc(who)}: </b>${esc(goOn && s.waitText ? s.waitText : s.text)}</div>
+            <div class="tip-row">${speed ? `<button class="btn small go" data-act="speed">${icon('STA-04', 18)}Grow it now</button>` : ''}${goOn ? '<button class="btn small go" data-act="next">Continue</button>' : ''}<button class="tut-skip" data-act="skip">Skip guide</button></div>`;
         }
         if (s.talk) {
           const box = el.querySelector('.tut-talk .anim-box');
@@ -143,6 +155,7 @@
           PE.Talk.typeOut(el.querySelector('.tut-talk .talk-line'), s.text, () => { typing = false; if (box.dataset.move === 'chat') PE.AnimDom.settle(box); });
         }
         el.className = s.drag ? 'open' : '';
+        document.body.classList.toggle('tut-drag', !!s.drag);   // job 58b: the bars can't be tapped on a drag step
         document.body.classList.add('tut-open');
         const nav = $('bottomnav');
         if (nav) nav.classList.toggle('ok', s.until === 'onMap');
@@ -162,6 +175,7 @@
       Tutorial.box = sig;
       const pad = 6;
       const hole = b ? { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), w: b.w + pad * 2, h: b.h + pad * 2 } : { x: 0, y: H, w: 0, h: 0 };
+      Tutorial.hole = b ? hole : null;
       Tutorial.guideHand(s, b);
       const set = (q, css) => Object.assign(el.querySelector(q).style, css);
       set('.d-top', { left: 0, top: 0, width: `${W}px`, height: `${hole.y}px` });
@@ -228,11 +242,12 @@
       if (PE.Tips.now || !PE.Moments.hintGapOk()) return;
       const h = g.tutorial.dueHint();
       if (!h) return;
-      g.tutorial.markHint(h.id);
       Tutorial.lastHint = performance.now();
-      if (PE.App.state.settings.helpers) PE.HelperUI.add({ helper: h.who, name: names()[h.who], text: h.text, face: h.face, move: h.move, hint: true });
-      else PE.Dom.toast(h.text, 'big', 'SYS-05');
-      PE.App.saveGame();
+      // Job 58b: a hint is marked seen when it is really on screen, not when it joins the line (a game closed while it
+      // was waiting lost it for good).
+      const seen = () => { g.tutorial.markHint(h.id); PE.App.saveGame(); };
+      if (PE.App.state.settings.helpers) PE.HelperUI.add({ helper: h.who, name: names()[h.who], text: h.text, face: h.face, move: h.move, hint: true, hintId: h.id, onShown: seen });
+      else { PE.Dom.toast(h.text, 'big', 'SYS-05'); seen(); }
     },
     skipForTest() { const g = PE.App.g; g.tutorial.skip(); PE.Data.tutorial.hints.forEach((h) => g.tutorial.markHint(h.id)); Tutorial.hide(); },
   };

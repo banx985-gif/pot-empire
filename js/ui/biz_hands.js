@@ -177,6 +177,9 @@
         PE.Dom.toast(`${g.stock.skuName(slot.sku)}: ${PE.Dom.duration ? PE.Dom.duration((slot.job.endMs - g.now()) / 1000) : Math.ceil((slot.job.endMs - g.now()) / 1000) + ' s'} to go`, '', 'STA-02');
         return;
       }
+      // Job 58b: the second tap of a quick double tap on a finished product would start the machine again (or open the
+      // recipe cards). A tap this soon after collecting is ignored.
+      if (performance.now() - ((Hands.collectedAt || {})[`${fid}:${i}`] || -Infinity) < 600) return;
       // Idle: the last product again, if the recipe's all there. Otherwise the recipe cards.
       if (slot.sku && b.recipe(fid, i, slot.sku).ok) {
         const r = b.startLine(fid, i, slot.sku);
@@ -197,6 +200,7 @@
       const sku = slot && slot.sku;
       const r = g.business.claimLine(s.fid, i);
       if (r && r.ok === false) { if (r.why === 'storeFull') PE.Dom.toast('That store is full. Nothing is lost: it waits here.'); return; }
+      (Hands.collectedAt = Hands.collectedAt || {})[`${s.fid}:${i}`] = performance.now();
       s.crateCollected(i);
       PE.Dom.toast(`Batch collected! ${sku ? g.stock.skuName(sku) : ''}`, '', 'ACT-03');
       (Hands.log = Hands.log || []).push({ collected: i, sku });

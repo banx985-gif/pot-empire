@@ -204,6 +204,9 @@
   };
   PE.Panels.musicList = {
     title: 'Music and sounds',
+    // Job 58b: a track heard here stops when the tester leaves this screen (it used to play on over the game).
+    hearing: () => !!hearing,
+    stopHearing() { if (!hearing) return; hearing.el.pause(); hearing = null; PE.Sound.syncMusic(); },
     render() {
       const D = PE.Data.music;
       if (!D) return '<p class="muted">No music filed yet. Put MUS-*.mp3 in art/music and run npm run music.</p>';

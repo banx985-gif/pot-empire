@@ -159,6 +159,9 @@
       UI.busy = true;
       const before = M().snap(UI.b);
       const r = M().swap(UI.b, i, j);
+      // Job 58b: the result is known the moment the move is made. It is paid and saved now, before the chain of matches
+      // plays out, so closing the game during the last chain can't lose a win.
+      if (UI.b.done) UI.record();
       let prev = before;
       for (const s of r.steps) {
         if (!UI.root()) break;
@@ -232,18 +235,28 @@
     },
 
     // ---- The end of a level ---------------------------------------------------------------------------------------------------
-    end() {
+    // Pays and saves the level's result once (job 58b: called as soon as the deciding move is made).
+    record() {
+      if (UI.ended) return UI.ended;
       const b = UI.b, H = g().eventHub;
       const stars = M().starsFor(b);
       const r = H.finish(UI.n, { won: b.won, stars }, `${H.state().week}:${UI.n}:${UI.seed}`);
       UI.ended = { won: b.won, stars, pay: r };
       PE.App.saveGame();
-      const next = UI.n < H.levels().length && H.isOpen(UI.n + 1);
+      return UI.ended;
+    },
+    end() {
+      const b = UI.b, H = g().eventHub;
+      if (!UI.root()) return;
+      const { stars, pay: r } = UI.record();
+      // Job 58b: the event day ended (midnight) while the level was being played: say so, not "already paid".
+      const closed = r.why === 'closed' || r.why === 'locked';
+      const next = !closed && UI.n < H.levels().length && H.isOpen(UI.n + 1);
       const el = UI.root().querySelector('.bm-end');
       el.innerHTML = b.won
         ? `<div class="bm-card win">${PE.Words.has('WRD-LEVEL-COMPLETE') ? `${PE.Words.html('WRD-LEVEL-COMPLETE', `Level ${UI.n} done!`, '', 'bm-word')}<h4>Level ${UI.n}</h4>` : `<h3>Level ${UI.n} done!</h3>`}<p class="bm-stars">${Array.from({ length: 3 }, (_, i) => icon('RWD-05', 46, `bm-star ${i < stars ? 'on' : ''}`)).join('')}</p>
-            <p>${r.text ? `Prize: ${esc(r.text)}` : r.newStars ? '' : 'No new prize: this week\'s win prize for this level is already paid.'}${r.capped ? '<br><small>Some of it was over the prize limit.</small>' : ''}</p>
-            <p class="muted">${r.newStars ? `+${r.newStars} stars this week` : 'Beat your best stars to add more this week.'}</p>
+            <p>${closed ? 'The event day ended while you played, so this win can\'t pay a prize. Bud Match is back on the next event day.' : r.text ? `Prize: ${esc(r.text)}` : r.newStars ? '' : 'No new prize: this week\'s win prize for this level is already paid.'}${r.capped ? '<br><small>Some of it was over the prize limit.</small>' : ''}</p>
+            <p class="muted">${closed ? '' : r.newStars ? `+${r.newStars} stars this week` : 'Beat your best stars to add more this week.'}</p>
             <div class="row-btns">${next ? `<button class="btn go" data-act="end:next">Next level</button>` : ''}<button class="btn plain" data-act="end:again">Play again</button><button class="btn plain" data-act="end:hub">Events</button></div></div>`
         : `<div class="bm-card lose">${PE.Words.html('WRD-OUT-OF-MOVES', 'Out of moves', '<h3>Out of moves</h3>', 'bm-word')}<p>So close. Every try is free, have another go.</p>
             <div class="row-btns"><button class="btn go" data-act="end:again">Try again</button><button class="btn plain" data-act="end:hub">Events</button></div></div>`;

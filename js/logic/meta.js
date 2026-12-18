@@ -303,6 +303,7 @@
         }
       }
       g.earn('empireShares', p.shares, 'prestige');
+      if (g.facilities.isOwned('F12')) g.facilities.addLocalXp('F12', B.facilityEconomy.localXpPerPrestige);   // job 58b: HQ's own progress
       m().districtEarned[districtId] = 0;
       state.prestigeHistory.push({ district: districtId, atUtc: g.nowUtc(), shares: p.shares });
       g.effects.invalidate();

@@ -10,15 +10,33 @@
     };
   };
 
+  // Job 58b: what the phone's storage allows. Before, a phone whose storage was FULL failed the little test write, so
+  // the game read from an empty stand-in, showed a brand-new game and said nothing. Now a store that can be read is
+  // always used (the real save loads), and the player is told when the game can't save.
+  //   storageState: 'ok' | 'full' (can read, can't write) | 'blocked' (can't even read: private browsing and the like)
+  let storageState = 'ok';
   function getStorage() {
+    try {
+      window.localStorage.getItem('potEmpire.probe');
+    } catch (e) {
+      storageState = 'blocked';
+      return STORAGE_FALLBACK();
+    }
     try {
       const probe = 'potEmpire.probe';
       window.localStorage.setItem(probe, '1');
       window.localStorage.removeItem(probe);
-      return window.localStorage;
     } catch (e) {
-      return STORAGE_FALLBACK();
+      storageState = 'full';
     }
+    return window.localStorage;
+  }
+  // A save that fails while playing (usually no room left) is told to the player, at most once every few minutes.
+  let saveWarnedAt = -Infinity;
+  function warnSaveFailed() {
+    if (Date.now() - saveWarnedAt < 5 * 60 * 1000) return;
+    saveWarnedAt = Date.now();
+    try { if (PE.Dom && PE.Dom.toast) PE.Dom.toast('Couldn\'t save: the phone\'s storage is full. Free up some space. Your last save is safe.', 'big'); } catch (e) { /* the screen isn't up yet */ }
   }
 
   function screenSize() {
@@ -47,14 +65,19 @@
     });
     // A save that fails is written in the log, however it was called.
     const realSave = saves.save;
-    saves.save = (state) => { const r = realSave(state); if (r.otherCopy) tellOtherCopy(); else if (!r.ok && !r.held && !saves.isBlocked()) PE.Log.error('save', r.error); return r; };
+    saves.save = (state) => {
+      const r = realSave(state);
+      if (r.otherCopy) tellOtherCopy();
+      else if (!r.ok && !r.held && !saves.isBlocked()) { PE.Log.error('save', r.error); warnSaveFailed(); }
+      return r;
+    };
     // The game was opened again somewhere else on this phone. This copy has stopped saving, so it has to be reopened to carry on.
     let told = false;
     function tellOtherCopy() {
       if (told || !PE.Dom || !PE.Dom.modal) return;
       told = true;
       PE.Log.add('info', 'another copy of the game took over the save');
-      PE.Dom.modal({ title: 'Open somewhere else', html: '<p>The game was opened in another tab or window, and that copy is saving now. Tap below to carry on here instead.</p>', buttons: [{ label: 'Play here', style: 'go', onTap: () => location.reload() }] });
+      PE.Dom.modal({ title: 'Open somewhere else', anywhere: true, html: '<p>The game was opened in another tab or window, and that copy is saving now. Tap below to carry on here instead.</p>', buttons: [{ label: 'Play here', style: 'go', onTap: () => location.reload() }] });
     }
     window.addEventListener('storage', (e) => { if (e.key === saves.KEYS.owner && saves.ownedByOther()) tellOtherCopy(); });
 
@@ -64,7 +87,9 @@
     if (loaded.source === 'too-new') notice = 'This phone has a save from a newer build. Close the game fully and reopen it to update. Nothing is being saved until then.';
     else if (loaded.source === 'cant-open') notice = 'Your saved game is safe, but this version of the game couldn\'t open it. Nothing is being saved until the game is updated.';
     else if (loaded.recovered) notice = 'Your latest save was damaged, so an earlier copy was restored.';
+    else if (storageState === 'blocked') notice = 'This phone isn\'t letting the game keep a save (storage is blocked). You can play, but nothing is kept when the game closes.';
     else if (loaded.lostSave) notice = 'Your save was damaged and could not be restored, so this is a new game. The damaged copy has been kept.';
+    else if (storageState === 'full') notice = 'The phone\'s storage is full, so the game can\'t save right now. Your saved game is safe: free up some space.';
 
     // Job 41: a brand-new game hasn't seen the opener or the first-shop video yet (an older save without these counts as seen).
     if (loaded.source === 'new') { loaded.state.ui.openerSeen = false; loaded.state.ui.shopVideoSeen = false; }
@@ -76,7 +101,7 @@
     const router = PE.Router.createRouter(allRoutes);
     const isPanel = (name) => !PE.Screens[name];
     const app = {
-      dpr: size.dpr, router, g, state: loaded.state, saveNotice: notice, loadResult: loaded,
+      dpr: size.dpr, router, g, state: loaded.state, saveNotice: notice, loadResult: loaded, storageState,
       saveGame: () => saves.save(app.state),
       saves,
       // Job 24: "calm" = Reduced motion or Low power: fewer moving things. Every effect asks this one question.
@@ -202,6 +227,11 @@
     });
     window.addEventListener('popstate', () => {
       guard = false;
+      // Job 58b: Back during the intro video (Settings, Watch intro video) ends the video; Settings stays underneath.
+      if (PE.Opener && PE.Opener.now && PE.Opener.now.finish) { PE.Opener.now.finish('back'); syncGuard(); return; }
+      // Job 58b: Back during the walk to another district skips the walk, as a tap does (it used to leave the map
+      // underneath while the walk played on, then pull the player back onto it).
+      if (PE.Travel && PE.Travel.now) { PE.Travel.finish(PE.Travel.now); syncGuard(); return; }
       if (PE.Dom.modalNow) { PE.Dom.backModal(); syncGuard(); return; }   // job 58: Back presses the pop-up's own "no" or "close" button; the screen behind stays
       router.back();
       syncGuard();
@@ -354,6 +384,13 @@
         game.scale.resize(next.W, next.H);
         app.cameraMemory = {};
         game.scene.getScenes(true).forEach((s) => s.scene.restart());
+        // Job 58b: a room asleep behind a full-screen menu is drawn again at the new size the moment it wakes (it kept
+        // the old shape until it was opened again).
+        game.scene.getScenes(false).forEach((s) => {
+          if (!s.sys.isSleeping() || s.__restartOnWake) return;
+          s.__restartOnWake = true;
+          s.events.once('wake', () => { s.__restartOnWake = false; s.scene.restart(); });
+        });
       }, 150);
     });
   }

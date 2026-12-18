@@ -453,10 +453,15 @@
       ensureOffers, quote, dispatch, cancelRoute, claimRoute, vehicleStats,
       setRouteAuto(fid, i, on) { const r = slots(fid)[i]; if (r) r.auto = !!on; g.emit('changed'); },
       setRouteVehicle(fid, i, v) { const r = slots(fid)[i]; if (r && !r.job && state.collections.owned[v]) r.vehicle = v; g.emit('changed'); },
+      // Job 58b: how many "New offers" a day. A manager with the order-refresh skill (M34) adds whole rerolls only,
+      // and the depot screen shows this number (before, it showed the plain 3 and the bonus was a fraction).
+      rerollLimit() {
+        return E().rerollsPerDay + Math.floor(Math.max(0, ...g.business.ids('Retail').map((f) => g.effects.get('vipRefresh', { facility: f }))));
+      },
       reroll() {
         const d = state.depot;
         ensureOffers();
-        const limit = E().rerollsPerDay + Math.max(0, ...g.business.ids('Retail').map((f) => g.effects.get('vipRefresh', { facility: f })));
+        const limit = g.business.rerollLimit();
         if (d.rerolls >= limit) return false;
         d.rerolls += 1;
         d.offers = [];
@@ -567,6 +572,7 @@
         g.spend('cash', c.cash, 'research');
         state.research[branch] = rankOf(branch) + 1;
         g.effects.invalidate();
+        g.facilities.addLocalXp('F06', B.facilityEconomy.localXpPerUpgrade);   // job 58b: the lab's own progress
         if (g.meta) g.meta.count('research', 1);
         g.emit('changed');
         return { ok: true };
@@ -600,6 +606,7 @@
         if (!state.researchRefine) state.researchRefine = {};
         state.researchRefine[branch] = g.research.refineOf(branch) + 1;
         g.effects.invalidate();
+        g.facilities.addLocalXp('F06', B.facilityEconomy.localXpPerUpgrade);   // job 58b: the lab's own progress
         if (g.meta) g.meta.count('research', 1);
         g.emit('changed');
         return { ok: true };

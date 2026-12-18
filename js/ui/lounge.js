@@ -138,7 +138,8 @@
       st.want = playing;
       if (playing) { st.sessions++; st.i = 0; st.t = 0; st.loops = 0; st.log = [0]; }
       const fade = () => {
-        if (!scene.sys || !scene.loungeParts || st.want !== playing) return;
+        // Job 58b: the frames finished loading after this visit ended (a room is the same scene next visit): not here.
+        if (!scene.sys || !scene.loungeParts || st.want !== playing || scene.tvScreen !== st) return;
         if (playing) TvScreen.build(scene, st);
         if (!st.built) return;
         if (playing) TvScreen.show(scene, st, 0);
@@ -169,6 +170,7 @@
     // Why the frames aren't moving right now (null: they are).
     pauseWhy(scene, st) {
       if (PE.App.state.settings.lowPower) return 'lowPower';
+      if (PE.App.state.settings.reducedMotion) return 'reducedMotion';   // job 58b: Reduced motion holds the TV's picture too
       if (typeof document !== 'undefined' && document.hidden) return 'background';
       const v = scene.cameras.main.worldView, r = st.rect;
       if (r && (r.x > v.right || r.x + r.w < v.x || r.y > v.bottom || r.y + r.h < v.y)) return 'offScreen';

@@ -38,8 +38,9 @@
     now: null,
     timer: null,
     extras: [],    // the other timers for the line on screen
+    afterGuide: null,   // job 58b: the first-harvest line, kept until the guide is over (the first harvest is always in it)
     add(e) {
-      if (PE.App && PE.App.g.tutorial.active() && !e.replay) return;
+      if (PE.App && PE.App.g.tutorial.active() && !e.replay) { if (e.event === 'firstHarvest') this.afterGuide = e; return; }
       if (e.replay) this.waiting.unshift(e);
       else if (this.waiting.length < 2) this.waiting.push(e);
     },
@@ -51,6 +52,12 @@
       return !!top && top.name !== 'title' && PE.Moments.free('helper');
     },
     pump() {
+      // It takes its turn like a hint: one bubble or tip at a time, 20 seconds apart (js/ui/moments.js).
+      if (this.afterGuide && PE.App && !PE.App.g.tutorial.active() && !this.now && !PE.Tips.now && PE.Moments.hintGapOk()) {
+        this.waiting.unshift({ ...this.afterGuide, hint: true });
+        this.afterGuide = null;
+        if (PE.Tutorial) PE.Tutorial.lastHint = performance.now();
+      }
       if (this.now || !this.waiting.length || !this.canShow()) return;
       const e = this.now = this.waiting.shift();
       const calm = still();
@@ -61,6 +68,7 @@
           <div class="bubble"><b>${esc(e.name)}</b><p class="talk-line">${esc(e.text)}</p><small>Tap anywhere to skip</small></div>
         </div>`;
       el.hidden = false;
+      if (e.onShown) { try { e.onShown(); } catch (err) { /* noted below */ } }   // job 58b: a hint counts as seen only now
       clearTimeout(this.timer);
       const H = B().helpers;
       this.timer = setTimeout(() => this.timedClose(), H.showSeconds * 1000);

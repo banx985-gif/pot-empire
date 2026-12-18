@@ -100,6 +100,7 @@
   function expansionBlock(fid) {
     const game = g();
     const F = game.facilities;
+    if (!F.isOwned(fid)) return '';
     const row = F.row(fid);
     const mark = F.nextStationMark(fid);
     let out = `<p class="muted">Progress here ${(F.localProgress(fid) * 100).toFixed(0)}%</p><div class="bar thin"><i style="width:${(F.localProgress(fid) * 100).toFixed(0)}%"></i></div>`;
@@ -109,7 +110,7 @@
     }
     const reno = F.renovationInfo(fid);
     if (reno) {
-      out += `<button class="btn wide ${reno.ready && game.canAfford('cash', reno.cost) ? 'buy' : 'cant'}" data-act="renovate">${reno.ready ? `Renovation ${reno.index + 1}: ${money(reno.cost)} (+${Math.round(reno.bonus * 100)}% value here)` : `Renovation ${reno.index + 1} at ${Math.round(reno.at * 100)}% progress here`}</button>`;
+      out += `<button class="btn wide ${reno.ready && game.canAfford('cash', reno.cost) ? 'buy' : 'cant'}" data-act="renovate">${reno.ready ? `Renovation ${reno.index + 1}: ${money(reno.cost)}${row.stations ? ` (+${Math.round(reno.bonus * 100)}% value here)` : ''}` : `Renovation ${reno.index + 1} at ${Math.round(reno.at * 100)}% progress here`}</button>`;
     } else {
       const ex = F.expansionInfo(fid);
       out += ex ? `<button class="btn wide ${game.canAfford('cash', ex.cost) ? 'buy' : 'cant'}" data-act="expand">Expansion ${ex.level + 1}: ${money(ex.cost)} (+${Math.round(ex.bonus * 100)}% value here)</button><p class="muted">All renovations done. Expansions never run out.</p>` : '<p class="muted">All renovations done.</p>';
@@ -269,7 +270,7 @@
       return `<div class="item"><div class="grow"><b>${esc(b.id)}</b> ${dots}<small>${esc(b.text)}</small></div>
         ${c ? `<button class="btn small ${game.canAfford('researchTokens', c.tokens) && game.canAfford('cash', c.cash) ? 'buy' : 'cant'}" data-act="research:${b.id}">${c.tokens} tokens<br>${money(c.cash)}</button>` : refineBtn(b.id)}</div>`;
     }).join('');
-    return `<p>${PE.Plates.cur(PE.Dom.icon('CUR-03', 22), Money.format(game.state.currencies.researchTokens))} <b>Research Tokens</b></p><p class="muted">Permanent. Tokens come from chests${game.meta ? ', daily tasks and achievements' : ''}.</p>${rows}${bizAssign('F06')}`;
+    return `<p>${PE.Plates.cur(PE.Dom.icon('CUR-03', 22), Money.format(game.state.currencies.researchTokens))} <b>Research Tokens</b></p><p class="muted">Permanent. Tokens come from chests${game.meta ? ', daily tasks and achievements' : ''}.</p>${rows}${expansionBlock('F06')}${bizAssign('F06')}`;
   }
 
   // A manager row for a business, filled in by Stage 4's collection screens.
@@ -289,7 +290,7 @@
       if (mode === 'Factory') return factoryBody(fid);
       if (mode === 'Logistics') return depotBody(fid);
       if (mode === 'Research') return researchBody();
-      return PE.Panels.hqBody ? PE.Panels.hqBody() : '<p class="center muted">Empire Headquarters: arrives with regional prestige.</p>';
+      return (PE.Panels.hqBody ? PE.Panels.hqBody() : '<p class="center muted">Empire Headquarters: arrives with regional prestige.</p>') + expansionBlock(fid);
     },
     actions: {
       ...expansionActions,
@@ -407,7 +408,7 @@
           <small>${q ? `Moves ${worth(q.amount)} of stock · ${duration(q.seconds)} · pays ${worth(q.reward)}` : 'Needs a free vehicle'}</small></div>
           <span class="tag ${q && q.amount >= 1 ? 'go' : ''}">${q && q.amount >= 1 ? 'Send' : 'No stock'}</span></div>`;
       }).join('');
-      const limit = game.B.businessEconomy.rerollsPerDay;
+      const limit = b.rerollLimit();
       return `<h4>Vehicle</h4><div class="chips">${chips || '<span class="muted">No vehicles yet.</span>'}</div><h4>Contracts</h4>${offers}
         <button class="btn wide plain" data-act="reroll">New offers (${Math.max(0, limit - game.state.depot.rerolls)} left today)</button>`;
     },

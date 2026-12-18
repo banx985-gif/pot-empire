@@ -69,7 +69,12 @@
     const copyId = options.copyId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
     let otherCopy = false;  // true once a newer copy of the game has taken over this save
     const readOwner = () => { try { return storage.getItem(KEYS.owner); } catch (e) { return null; } };
-    const takeOwnership = () => { try { storage.setItem(KEYS.owner, copyId); } catch (e) { /* no room: this copy just carries on */ } };
+    // Job 58b: when the phone's storage is full this copy can't write its name, and the name left there is the last
+    // copy's (from before the game was closed). That old name is not "another copy": remember it and look past it.
+    let staleOwner = null;
+    const takeOwnership = () => {
+      try { storage.setItem(KEYS.owner, copyId); staleOwner = null; } catch (e) { staleOwner = readOwner(); /* no room: this copy just carries on */ }
+    };
     let blocked = false;   // true when the save on this phone is from a newer build than this one
     let held = false;      // true during the tester's Fast time: nothing it does may be saved
 
@@ -141,8 +146,8 @@
       if (blocked) return { ok: false, error: 'blocked: this phone has a save from a newer build' };
       if (held) return { ok: false, held: true, error: 'held: fast time is on' };
       const owner = readOwner();
-      if (owner && owner !== copyId) { otherCopy = true; return { ok: false, otherCopy: true, error: 'the game was opened somewhere else on this phone' }; }
-      if (!owner) takeOwnership();
+      if (owner && owner !== copyId && owner !== staleOwner) { otherCopy = true; return { ok: false, otherCopy: true, error: 'the game was opened somewhere else on this phone' }; }
+      if (!owner || owner === staleOwner) takeOwnership();
       const nowUtc = clock.nowUtc();
       state.lastSeenUtc = nowUtc;
       const payload = makeEnvelope(version, state, nowUtc);
@@ -200,7 +205,7 @@
       }
     }
 
-    return { load, save, exportText, importText, startNew, isBlocked: () => blocked, isOtherCopy: () => otherCopy, ownedByOther: () => { const o = readOwner(); return !!o && o !== copyId; }, setHold: (v) => { held = !!v; }, KEYS };
+    return { load, save, exportText, importText, startNew, isBlocked: () => blocked, isOtherCopy: () => otherCopy, ownedByOther: () => { const o = readOwner(); return !!o && o !== copyId && o !== staleOwner; }, setHold: (v) => { held = !!v; }, KEYS };
   }
 
   PE.Save = { createSaveSystem, makeEnvelope, readEnvelope, checksum, KEY_PREFIX };

@@ -66,7 +66,7 @@ html, body {
 .calm #tipbox { animation: none; transition: none; }
 .tip-face { width: 38px; height: 38px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 6%; background: #c6ff3d55; border: 2px solid #fff; }
 .tip-text { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
-#ui .tip-x { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #1d0f331a; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1; }
+#ui .tip-x { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #1d0f331a; color: var(--ink); font-size: 20px; font-weight: 800; line-height: 1; }
 .big-text .tip-text { font-size: 15.5px; }
 .chest { display: block; margin: 6px auto 0; }
 
@@ -1007,3 +1007,9 @@ button.gem-hit .gems { display: flex; align-items: center; gap: 4px; font-weight
   #panel header .hdr-gems .gems { padding: 0 9px 1px 9px !important; font-size: 13px; }
   #panel header > h2:not(:has(img)) { padding-left: 24px !important; padding-right: 24px !important; min-width: 0 !important; max-width: calc(100% - 120px) !important; font-size: 16px; }
 }
+
+/* Job 58b: a red dot on a bottom-bar tab (Shop: the free daily gift is waiting). */
+#bottomnav button { position: relative; }
+#bottomnav .nav-dot { position: absolute; top: 2px; right: 18%; width: 16px; height: 16px; }
+/* Job 58b: on the guide's drag steps the bars can't be tapped (the dimmed part lets fingers through for the drag). */
+body.tut-drag #bottomnav, body.tut-drag #hud, body.tut-drag #actionbar, body.tut-drag #edges { pointer-events: none; }

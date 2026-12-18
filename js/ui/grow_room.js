@@ -493,6 +493,7 @@
       const hit = this.hitAt(pt.x, pt.y);
       if (this.testOverride) return;
       if (PE.GrowTools.swallowTap()) return;
+      if (PE.Tutorial.blocksTap(sx / PE.App.dpr, sy / PE.App.dpr)) return;   // job 58b: outside the guide's spotlight
       const g = this.g;
       // Job 47: whatever bench was touched is the one being worked on, for a moment (the ones in front go see-through).
       if (hit && hit.si !== undefined && !hit.ghost) this.working(hit.si);

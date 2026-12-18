@@ -64,10 +64,37 @@
     return { g, text, zone, x, y, w, h };
   }
 
+  // Job 58b: is this still the same visit to the screen? A room is one scene used again for every room (the garage for
+  // F01, then F02...), so "still running" wasn't enough: a picture that finished loading after the player had moved on
+  // landed in the next room. Any shut-down of the scene since the call ends this visit.
+  function visit(scene) {
+    let gone = false;
+    const off = () => { gone = true; };
+    scene.sys.events.once('shutdown', off);
+    return () => {
+      const here = !gone && scene.sys.settings.status < Phaser.Scenes.SHUTDOWN;
+      if (!gone) scene.sys.events.off('shutdown', off);
+      return here;
+    };
+  }
+
   // Interface art for a canvas screen. Calls back once all are ready, or at once if they already are.
   // A picture that fails just stays missing: the caller's plain stand-in remains on screen.
   function loadIcons(scene, ids, onReady) {
     let left = ids.length;
+    if (!ids.every((id) => scene.textures.exists('ui-' + id))) {
+      const here = visit(scene);
+      const one = () => { left--; if (!left && here()) onReady(); };
+      for (const id of ids) {
+        const key = 'ui-' + id;
+        if (scene.textures.exists(key)) { one(); continue; }
+        const img = new Image();
+        img.onload = () => { if (!scene.textures.exists(key)) scene.textures.addImage(key, img); one(); };
+        img.onerror = one;
+        img.src = `assets/ui/${id}.webp`;
+      }
+      return;
+    }
     const one = () => { left--; if (!left && scene.sys.settings.status < Phaser.Scenes.SHUTDOWN) onReady(); };
     for (const id of ids) {
       const key = 'ui-' + id;
@@ -82,7 +109,8 @@
   // Hydro station pieces for a room. Fetched as needed: a station only ever asks for its own model and levels.
   function loadHydro(scene, ids, onReady) {
     let left = ids.length;
-    const one = () => { left--; if (!left && scene.sys.settings.status < Phaser.Scenes.SHUTDOWN) onReady(); };
+    const here = ids.every((id) => scene.textures.exists('hy-' + id)) ? () => scene.sys.settings.status < Phaser.Scenes.SHUTDOWN : visit(scene);
+    const one = () => { left--; if (!left && here()) onReady(); };
     for (const id of ids) {
       const key = 'hy-' + id;
       if (scene.textures.exists(key)) { one(); continue; }
@@ -108,8 +136,9 @@
   // and draws a plain placeholder). onReady is skipped if the screen has since been left.
   function loadStrain(scene, strainId, onReady) {
     const key = 'sheet-' + strainId;
-    const finish = () => { if (scene.sys.settings.status < Phaser.Scenes.SHUTDOWN) onReady(); };
     if (scene.textures.exists(key)) { onReady(); return; }
+    const here = visit(scene);
+    const finish = () => { if (here()) onReady(); };
     if (waiting.has(strainId)) { waiting.get(strainId).push(finish); return; }
     waiting.set(strainId, [finish]);
 

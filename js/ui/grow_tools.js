@@ -446,11 +446,14 @@
           y = last.y + uy * dist * e2;
           d.angle += 22;
         }
+        // Job 58b: the flying tool stands in as "the drag" just for this frame, then whatever the finger now holds (a new
+        // tool or seed picked up mid-flight) is put back. It used to be set to nothing every frame: dropped from the finger.
+        const held = Tools.drag;
         Tools.drag = d;
         Tools.cutAlong(px, py, x, y);
         Tools.swing(x, y, x - px, y - py);
         Tools.place(x, y);
-        Tools.drag = null;
+        Tools.drag = held === d ? null : held;
         px = x; py = y;
         if (k < 1) requestAnimationFrame(step);
         else { d.ghost.remove(); Tools.flying = null; }

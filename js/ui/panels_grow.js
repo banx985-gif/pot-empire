@@ -166,7 +166,19 @@
 
   // UI36: welcome back.
   PE.Offline = {
+    // Job 58b: the welcome-back pop-up takes its turn in the one line for big moments (js/ui/moments.js), like the
+    // level-up pop-up. It used to open straight away: over the title screen, or not at all if another pop-up was up.
     showIfPending() {
+      const game = g();
+      if (!game.offline.pending() && !game.offline.thirsty()) return;
+      if (!PE.Moments) { PE.Offline.open(); return; }
+      // Free to show right now (in a room, nothing else up): straight away.
+      const top = PE.App.router.current();
+      if (top && top.name !== 'title' && PE.Moments.free('line') && !PE.Dom.isTouching()) { PE.Offline.open(); return; }
+      PE.Moments.add({ kind: 'welcomeBack', once: true, where: (top) => !!top && top.name !== 'title', show: () => PE.Offline.open() });
+      setTimeout(() => PE.Moments.pump(), 0);
+    },
+    open() {
       const game = g();
       const r = game.offline.pending();
       const thirsty = game.offline.thirsty();

@@ -265,6 +265,21 @@
       run.root.innerHTML = '';
       run.root.onpointerdown = null;
     },
+    // Job 58b: the screen changed away from the map mid-walk (the clean-up). The cover goes at once. If the new map was
+    // already swapped in the walk is simply over; if not, the walk is called off and you stay in the district you were in.
+    drop() {
+      const run = this.now;
+      if (run && run.swapped) { this.finish(run); return; }
+      const root = document.getElementById('travel');
+      if (run) {
+        this.now = null;
+        run.timers.forEach(clearTimeout);
+        run.anims.forEach((a) => { try { a.cancel(); } catch (e) { /* already gone */ } });
+      }
+      root.hidden = true;
+      root.innerHTML = '';
+      root.onpointerdown = null;
+    },
   };
   PE.Travel = Travel;
 })(globalThis.PE = globalThis.PE || {});

@@ -77,17 +77,23 @@
           // Ripe and left too long: it stays in its pot, wilted, for you to come back to. It never dies.
           if (g.grow.plantHealth(fid, si, p, now).wilted) { report.thirsty += 1; return; }
           const s = g.grow.strainStats(p.s);
-          report.cash += g.grow.saleValue(fid, si, p.s, p.q);
+          // Job 58b: a plant left dry pays what it would have paid by hand at the moment it was harvested (when it
+          // ripened, or when you left if it was already ripe). Before, closing the game dodged the watering penalty.
+          const at = Math.min(now, Math.max(p.readyMs, from));
+          const health = g.grow.plantHealth(fid, si, p, at);
+          const q = health.grade;
+          const value = g.grow.saleValue(fid, si, p.s, q) * health.valueMult;
+          report.cash += value;
           report.xp += s.harvestXp;
           report.harvests += 1;
-          report.grades[p.q] += 1;
+          report.grades[q] += 1;
           report.mastery[p.s] = (report.mastery[p.s] || 0) + s.masteryXp;
           state.stats.harvests += 1;
           st.harvests += 1;
-          state.stats.bestGrade[p.s] = Math.max(state.stats.bestGrade[p.s] ?? 0, p.q);
+          state.stats.bestGrade[p.s] = Math.max(state.stats.bestGrade[p.s] ?? 0, q);
           if (g.facilities) g.facilities.addLocalXp(fid, B.facilityEconomy.localXpPerHarvest);
-          if (g.stock) g.stock.onHarvest(s, p.q, g.grow.saleValue(fid, si, p.s, p.q), g.grow.internals.contextFor(fid, si, p.s));
-          if (g.meta) g.meta.onHarvest(s, p.q, true, fid, g.grow.saleValue(fid, si, p.s, p.q));
+          if (g.stock) g.stock.onHarvest(s, q, value, g.grow.internals.contextFor(fid, si, p.s));
+          if (g.meta) g.meta.onHarvest(s, q, true, fid, value);
           // Job 58: that was today's first harvest. (This was never noted while away, so a "first harvest of the day"
           // bonus paid on every plant harvested while the game was closed.)
           state.stats.lastHarvestDay = Math.floor(g.now() / 86400000);

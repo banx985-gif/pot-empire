@@ -127,7 +127,7 @@
           index: r,
           at: B.facilities.renovationAtLocalProgress[r],
           ready: localProgress(fid) >= B.facilities.renovationAtLocalProgress[r],
-          cost: Math.round(Math.max(econ(fid).stationCostBase, 200) * B.facilityEconomy.renovationCostMult[r]),
+          cost: Math.round(Math.max(econ(fid).stationCostBase || econ(fid).cost * (B.facilityEconomy.renovationShareOfPrice || 0), 200) * B.facilityEconomy.renovationCostMult[r]),
           bonus: B.facilityEconomy.renovationValueBonus[r],
         };
       },

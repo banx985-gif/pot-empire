@@ -315,6 +315,12 @@ globalThis.PE.Data.balance = {
     renovationValueBonus: [0.05, 0.1, 0.15],
     localXpPerHarvest: 1,
     localXpPerUpgrade: 3,
+    // Job 58b: the Research Lab and Empire HQ had no way to earn progress, so they could never be renovated. The lab
+    // earns localXpPerUpgrade for each research rank or refinement bought; HQ earns this much for each prestige while
+    // it is owned (25 = renovation 1 after one prestige, 2 after three, 3 after four).
+    localXpPerPrestige: 25,
+    // Their renovations cost this share of the building's price x renovationCostMult (they have no station price).
+    renovationShareOfPrice: 0.01,
     // v3: endless grow-room expansions after R3: +valueBonus local value each,
     // cost = stationCostBase * renovationCostMult[2] * costMult * costGrowth^n.
     expansion: { valueBonus: 0.04, costMult: 2, costGrowth: 1.09 },

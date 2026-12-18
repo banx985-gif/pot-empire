@@ -192,6 +192,14 @@
       this.modalQueue = this.modalQueue.filter((m) => !gone(m));
       if (gone(this.modalNow)) { this.modalNow = null; this.nextModal(); }
     },
+    // Job 58b: the title screen came up: ordinary pop-ups go (showing or waiting), none of their buttons run. One marked
+    // "anywhere" stays. keep: still in the game, so nothing goes.
+    dropPlain(keep) {
+      if (keep) return;
+      const gone = (m) => m && !m.owner && !m.anywhere;
+      this.modalQueue = this.modalQueue.filter((m) => !gone(m));
+      if (gone(this.modalNow)) { this.modalNow = null; this.nextModal(); }
+    },
     // Job 58: the phone's own Back button on a pop-up. It presses the button marked back, or the quiet "no" button
     // (Cancel, Not now, Close), or a button that only closes. A pop-up with none of those must be answered: Back does nothing.
     backModal() {
@@ -331,7 +339,9 @@
       if (PE.GrowTools) PE.GrowTools.sync();
 
       const tab = app.currentTab();
-      this.set('bottomnav', NAV.map((n) => `<button data-act="nav:${n.id}" class="${tab === n.id ? 'on' : ''}"><span>${icon(n.icon, 32)}</span>${n.label}</button>`).join(''));
+      // Job 58b: a red dot on Shop while today's free gift is waiting (it was only marked inside the Shop).
+      const navDot = (id) => (id === 'shop' && !g.tutorial.active() && g.offers && g.offers.freeGiftReady() ? icon('STA-03', 16, 'side-alert nav-dot') : '');
+      this.set('bottomnav', NAV.map((n) => `<button data-act="nav:${n.id}" class="${tab === n.id ? 'on' : ''}"><span>${icon(n.icon, 32)}</span>${n.label}${navDot(n.id)}</button>`).join(''));
     },
 
     actions: {

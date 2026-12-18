@@ -27,7 +27,7 @@ globalThis.PE.Data.tutorial = {
     { id: 'seed', who: 'HAZE', face: 'HAZE-03', camera: 'close', drag: 'seed', text: 'Tap the pot, then drag a seed onto it!', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot', screen: ['garage', 'strainPicker'] },
     { id: 'lights', who: 'BUDZ', face: 'BUDZ-19', move: 'cheer', talk: true, camera: 'close', text: "Lights on! See that? The whole place wakes up when something's growing.", until: 'next' },
     { id: 'water', who: 'LEAFY', face: 'LEAFY-03', camera: 'close', drain: true, text: 'Thirsty! Tap the pump to fill the tank, then hit Spray!', point: 'pump', until: 'wateredOne', skipIf: 'nothingGrowing' },
-    { id: 'wait', who: 'BUDZ', face: 'BUDZ-03', camera: 'close', text: 'Growing! First one is on me. Tap to grow it now.', until: 'somethingRipe', speedUp: true, skipIf: 'nothingGrowing' },
+    { id: 'wait', who: 'BUDZ', face: 'BUDZ-03', camera: 'close', text: 'Growing! First one is on me. Tap to grow it now.', waitText: 'Growing! Plants take a while. Tap Continue and come back when it glows.', until: 'somethingRipe', speedUp: true, skipIf: 'nothingGrowing' },
     { id: 'harvest', who: 'HAZE', face: 'HAZE-04', camera: 'close', drag: 'flick', text: 'See it glow? Flick the shears across it!', point: 'ripePot', until: 'harvested', skipIf: 'nothingRipe' },
     { id: 'sold', who: 'LEAFY', face: 'LEAFY-03', move: 'think', talk: true, text: 'Buds sell by themselves. Cash goes up top. Please do not spend it all on sneakers. Budz.', point: 'cash', until: 'next' },
     { id: 'seedAgain', who: 'HAZE', face: 'HAZE-03', drag: 'seed', text: 'Plant another one. Tap a pot.', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot', screen: ['garage', 'strainPicker'] },

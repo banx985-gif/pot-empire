@@ -68,11 +68,22 @@
     Cleanup.add({ name: 'edge arrows', always: true, showing: () => !!PE.EdgeArrows.sig || !!$('edges').children.length, belongs: (to) => onPlainScene(to), clear: () => { PE.EdgeArrows.clear(); $('edges').innerHTML = ''; } });
     // A helper who was talking steps back into the line and says it again on the new screen.
     Cleanup.add({ name: 'helper bubble', always: true, showing: () => !!PE.HelperUI.now || !$('helper').hidden, belongs: (to) => inGame(to), clear: () => PE.HelperUI.stepBack() });
+    Cleanup.add({ name: 'tester music preview', showing: () => !!(PE.Panels.musicList && PE.Panels.musicList.hearing && PE.Panels.musicList.hearing()), belongs: (to) => !!to && to.name === 'musicList', clear: () => PE.Panels.musicList.stopHearing() });
     Cleanup.add({ name: 'celebration', showing: () => !!PE.Celebrate.now || !$('celebrate').hidden, belongs: (to) => inGame(to), clear: () => PE.Celebrate.stepBack() });
     Cleanup.add({ name: 'chest reveal', showing: () => !!PE.ChestReveal.now || !$('reveal').hidden, belongs: (to) => inGame(to), clear: () => PE.ChestReveal.stepBack() });
     Cleanup.add({ name: 'tip box', always: true, showing: () => !!PE.Tips.now || !$('tipbox').hidden, belongs: (to) => onPlainScene(to), clear: () => PE.Tips.hide(true) });
     // A story or talk pop-up that belongs to a menu goes when that menu is left (a story chapter comes back on the map).
     Cleanup.add({ name: 'story or talk pop-up from a menu', showing: () => PE.Dom.ownedModals().length > 0, belongs: (to) => PE.Dom.ownedModals().every((m) => !!to && m.owner === to.name), clear: (to) => PE.Dom.dropOwned(to ? to.name : null) });
+    // Job 58b: any other pop-up. It may follow you around the game (it covers the screen and has its own buttons), but never
+    // onto the title screen; one marked "anywhere" (the game opened somewhere else) may show there too. On the title it
+    // goes, none of its buttons run.
+    const plainModals = () => [PE.Dom.modalNow, ...PE.Dom.modalQueue].filter((m) => m && !m.owner);
+    Cleanup.add({ name: 'pop-up', showing: () => !!PE.Dom.modalNow && !PE.Dom.modalNow.owner && !$('modal').hidden,
+      belongs: (to) => inGame(to) || plainModals().every((m) => m.anywhere),
+      clear: (to) => PE.Dom.dropPlain(inGame(to)) });
+    // Job 58b: the walk to another district (its smoke and the district's name) only ever covers the map.
+    Cleanup.add({ name: 'walk to another district', showing: () => !!(PE.Travel && PE.Travel.now) || !$('travel').hidden,
+      belongs: (to) => !!to && to.name === 'empire', clear: () => PE.Travel.drop() });
     Cleanup.add({ name: 'messages', showing: () => $('toasts').children.length > 0, belongs: (to) => inGame(to), clear: () => { $('toasts').innerHTML = ''; } });
     Cleanup.add({ name: 'top and bottom bars', showing: () => !$('hud').hidden || !$('bottomnav').hidden || !$('actionbar').hidden, belongs: (to) => inGame(to), clear: () => { ['hud', 'bottomnav', 'actionbar'].forEach((id) => { $(id).hidden = true; }); } });
     Cleanup.add({ name: 'menu', showing: () => !$('panel').hidden, belongs: (to) => !!to && !isScene(to.name), clear: () => PE.Dom.closePanel() });
@@ -87,6 +98,8 @@
     hintAt: -Infinity,         // when the last hint or tip was last on screen (performance.now())
     // The big thing on screen now, or null.
     showing() {
+      if (PE.Opener && PE.Opener.now) return 'video';   // job 58b: nothing opens under the intro video
+      if (PE.Travel && PE.Travel.now) return 'travel';  // job 58b: nor under the walk to another district
       if (PE.ChestReveal.now) return 'chest';
       if (PE.Dom.modalNow) return 'popup';
       if (PE.HelperUI.now) return 'helper';

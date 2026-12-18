@@ -92,13 +92,19 @@
       }
       if (s.until === 'upgraded') t.lightsAtStart = station(0).levels.lights;
       // The first plant's meter is low, so the first watering has something to do.
+      // Job 58b: only on a first play. A replay from Settings used to drain the real station's water (its plants got
+      // thirsty); now it leaves the water alone and only tops the tank up to the same "nearly full", never down.
       if (s.drain && t.wateredAt === undefined) {
-        const left = g.grow.waterSecondsLeft('F01', 0);
-        if (left > 0) station(0).lastServiceMs -= (left - 30) * 1000;
-        // The tank's nearly full, so a few pumps fill it (job 18).
         const st = station(0);
-        st.tankAt = g.now();
-        st.tankPumped = 0.55;
+        if (!t.replay) {
+          const left = g.grow.waterSecondsLeft('F01', 0);
+          if (left > 0) st.lastServiceMs -= (left - 30) * 1000;
+        }
+        // The tank's nearly full, so a few pumps fill it (job 18).
+        if (!t.replay || g.grow.tankLevel('F01', 0) < 0.55) {
+          st.tankAt = g.now();
+          st.tankPumped = 0.55;
+        }
       }
     }
     function finish(skipped) {
@@ -147,10 +153,15 @@
         }
         if (t.lastEntered !== t.step) { t.lastEntered = t.step; enter(); }
       },
+      // Job 58b: the "wait" step with its one free grow already used (a replay): it has a Continue button instead.
+      waitWithoutSpeedUp() {
+        const s = T().done ? null : steps()[T().step];
+        return !!s && !!s.speedUp && !g.tutorial.canSpeedUp();
+      },
       next() {
         const t = T();
         const s = steps()[t.step];
-        if (t.done || !s || s.until !== 'next') return;
+        if (t.done || !s || (s.until !== 'next' && !g.tutorial.waitWithoutSpeedUp())) return;
         t.step++;
         enter();
         if (t.step >= steps().length) finish(false);

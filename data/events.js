@@ -64,4 +64,6 @@ globalThis.PE.Data.events = [
   },
 ];
 // Their room themes go in the shop's list, locked until bought.
-for (const e of globalThis.PE.Data.events) globalThis.PE.Data.shop.themes[e.roomTheme.id] = { name: e.roomTheme.name, wall: e.roomTheme.wall, floor: e.roomTheme.floor };
+// Job 58b: with Aaron's room pictures a theme shows only as its tint (data/shop.js themes), so each event theme takes
+// its event's colour. Before, these six had no tint and changed nothing you could see.
+for (const e of globalThis.PE.Data.events) globalThis.PE.Data.shop.themes[e.roomTheme.id] = { name: e.roomTheme.name, wall: e.roomTheme.wall, floor: e.roomTheme.floor, tint: e.roomTheme.tint || e.tint };

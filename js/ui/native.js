@@ -5,6 +5,15 @@
 
   const Native = {
     away: false,     // the app is in the background
+    // The phone's Back button (job 58b: kept here so the checks can press it). The walk to another district and the
+    // intro video are skipped by Back first, wherever they are; then a step back inside the game, or the app is put away.
+    back(e, putAway) {
+      if (PE.Travel && PE.Travel.now) { PE.Travel.finish(PE.Travel.now); return 'travel'; }
+      if (PE.Opener && PE.Opener.now && PE.Opener.now.finish) { PE.Opener.now.finish('back'); return 'video'; }
+      if (e && e.canGoBack) { history.back(); return 'back'; }
+      if (putAway) putAway();
+      return 'away';
+    },
     isApp: () => !!cap(),
     // The phone's share sheet. Returns a promise; a person closing the sheet without choosing counts as done.
     share(title, text) {
@@ -19,10 +28,7 @@
       // The phone's Back button. The app's wrapper ignores Back once the game has no step left to go back to,
       // so the game handles it: step back inside the game (popstate in app.js does the rest), or, from the very top,
       // put the app away the way Home does. The game keeps its place and is saved on the way out.
-      c.addListener('App', 'backButton', (e) => {
-        if (e && e.canGoBack) history.back();
-        else c.nativePromise('App', 'minimizeApp', {}).catch(() => {});
-      });
+      c.addListener('App', 'backButton', (e) => Native.back(e, () => c.nativePromise('App', 'minimizeApp', {}).catch(() => {})));
     },
     // Sound stops when the app goes to the background, and picks up where it left off when it comes back.
     setAway(away) {
