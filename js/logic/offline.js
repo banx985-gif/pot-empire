@@ -96,7 +96,7 @@
           if (g.meta) g.meta.onHarvest(s, q, true, fid, value);
           // Job 58: that was today's first harvest. (This was never noted while away, so a "first harvest of the day"
           // bonus paid on every plant harvested while the game was closed.)
-          state.stats.lastHarvestDay = Math.floor(g.now() / 86400000);
+          state.stats.lastHarvestDay = g.days.today();
 
           if (!cycling) { st.pots[pi] = null; return; }
 

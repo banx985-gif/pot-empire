@@ -247,9 +247,8 @@
     }
     function ensureOffers() {
       const d = state.depot;
-      const day = Math.floor(g.now() / 86400000);
-      if (d.day !== day) { d.day = day; d.rerolls = 0; d.offers = []; }
-      while (d.offers.length < E().offerCount) { d.seed += 1; d.offers.push(makeOffer(d.seed, day)); }
+      if (!g.days.isToday(d.day)) { d.day = g.days.today(); d.rerolls = 0; d.offers = []; }
+      while (d.offers.length < E().offerCount) { d.seed += 1; d.offers.push(makeOffer(d.seed, g.days.num(d.day))); }
     }
     function quote(fid, offer, vehicleId) {
       const vs = vehicleStats(vehicleId);
@@ -294,7 +293,7 @@
       stock().contractCredit = Math.max(stock().contractCredit || 0, job.credit || 0);
       ensureOffers();
       const d = state.depot;
-      if (String(job.offer.id).startsWith(`${d.day}-`) && !d.offers.some((o) => o.id === job.offer.id)) {
+      if (String(job.offer.id).startsWith(`${g.days.num(d.day)}-`) && !d.offers.some((o) => o.id === job.offer.id)) {
         const seedOf = (o) => Number(String(o.id).split('-')[1]) || 0;
         d.offers.push(job.offer);
         while (d.offers.length > E().offerCount) {

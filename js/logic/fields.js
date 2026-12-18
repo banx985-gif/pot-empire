@@ -182,7 +182,7 @@
       g.grow.addMastery(p.s, s.masteryXp * F().xpShare);
       state.stats.harvests += 1;
       state.stats.fieldHarvests = (state.stats.fieldHarvests || 0) + 1;
-      state.stats.lastHarvestDay = Math.floor(g.now() / 86400000);
+      state.stats.lastHarvestDay = g.days.today();
       state.stats.bestGrade[p.s] = Math.max(state.stats.bestGrade[p.s] ?? 0, grade);
       if (g.stock) g.stock.onHarvest(s, grade, cash, null);
       if (g.meta) g.meta.onHarvest(s, grade, false, districtFid(id), cash);

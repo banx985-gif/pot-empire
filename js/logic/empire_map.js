@@ -43,10 +43,10 @@
     }
     if (!isUnlocked(mapState().district) || !layoutOf(mapState().district)) mapState().district = layouts[0].id;
 
-    // The gift counter belongs to one day (game time, so winding the clock back earns nothing).
+    // The gift counter belongs to one day (the phone's date, js/logic/days.js: winding the clock back earns nothing).
     function scheduleGift(G) {
       const T = B.map.gift;
-      const roll = PE.Rng.roll(`${state.rng.seed}:giftwait:${G.day}:${G.count}`);
+      const roll = PE.Rng.roll(`${state.rng.seed}:giftwait:${g.days.num(G.day)}:${G.count}`);
       // Job 24: the very first gift of a new game comes sooner (Terpz's balloon, the first-hour "wow").
       const first = !(state.stats.giftsClaimed > 0) && G.count === 0 && T.firstMaxMinutes;
       const lo = first ? T.firstMinMinutes : T.minMinutes, hi = first ? T.firstMaxMinutes : T.maxMinutes;
@@ -54,9 +54,8 @@
     }
     function giftState() {
       const m = mapState();
-      const day = Math.floor(g.now() / 86400000);
-      if (m.gift.day !== day) {
-        m.gift.day = day;
+      if (!g.days.isToday(m.gift.day)) {
+        m.gift.day = g.days.today();
         m.gift.count = 0;
         scheduleGift(m.gift);
       }
@@ -310,9 +309,9 @@
         const G = giftState();
         const n = G.count;
         let text = '';
-        const ran = g.once(`gift:${G.day}:${n}`, () => {
+        const ran = g.once(`gift:${g.days.id(G.day)}:${n}`, () => {
           state.stats.giftsClaimed = (state.stats.giftsClaimed || 0) + 1;
-          const roll = PE.Rng.roll(`${state.rng.seed}:gift:${G.day}:${n}`);
+          const roll = PE.Rng.roll(`${state.rng.seed}:gift:${g.days.num(G.day)}:${n}`);
           let sum = 0;
           const prizes = B.map.gift.prizes;
           const prize = prizes.find((p) => { sum += p.chance; return roll < sum; }) || prizes[0];

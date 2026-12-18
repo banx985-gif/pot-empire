@@ -8,7 +8,7 @@
     const { state, data, B } = g;
     const T = () => B.meta;
     const m = () => state.meta;
-    const dayOf = (ms) => Math.floor(ms / 86400000);
+    const D = g.days;   // one kind of day: the phone's own date (js/logic/days.js)
     const count = (key, n) => { m().counters[key] = (m().counters[key] || 0) + n; };
 
     function metric(key) {
@@ -50,11 +50,9 @@
       return scored.slice(0, n).map(({ t }) => ({ id: t.id, metric: t.metric, target: t.target, text: t.text, start: metric(t.metric), claimed: false }));
     }
     function rollTasks() {
-      const day = dayOf(g.now());
-      const week = Math.floor(day / 7);
       const tk = m().tasks;
-      if (tk.day !== day) { tk.day = day; tk.daily = pickTasks(T().dailyTasks, T().dailyCount, `daily:${day}`); }
-      if (tk.week !== week) { tk.week = week; tk.weekly = pickTasks(T().weeklyTasks, T().weeklyCount, `weekly:${week}`); }
+      if (!D.listIsToday(tk.day)) { tk.day = D.today(); tk.daily = pickTasks(T().dailyTasks, T().dailyCount, `daily:${tk.day}`); }
+      if (!D.listIsThisWeek(tk.week)) { tk.week = D.week(); tk.weekly = pickTasks(T().weeklyTasks, T().weeklyCount, `weekly:${tk.week}`); }
     }
     function claimTask(kind, id) {
       rollTasks();
@@ -63,13 +61,13 @@
       const t = list.find((x) => x.id === id);
       if (!t || t.claimed) return { ok: false, why: 'claimed' };
       if (metric(t.metric) - t.start < t.target) return { ok: false, why: 'notDone' };
-      const stamp = kind === 'daily' ? tk.day : tk.week;
+      const stamp = kind === 'daily' ? D.id(tk.day) : D.weekId(tk.week);
       let text = '';
       const ran = g.once(`task:${kind}:${stamp}:${id}`, () => {
         t.claimed = true;
         text = payReward(kind === 'daily' ? T().dailyReward : T().weeklyReward, 'task');
         count('tasksClaimed', 1);
-        if (kind === 'daily') m().lastTaskDay = tk.day;
+        if (kind === 'daily') m().lastTaskDay = D.today();
         g.emit('changed');
       });
       return { ok: ran, text };
@@ -101,13 +99,13 @@
 
     // ---- Prize wheel: one free spin a day -----------------------------------------------------------------
     function spinWheel() {
-      const day = dayOf(g.now());
-      if (m().wheelDay === day) return { ok: false, why: 'used' };
+      if (D.isToday(m().wheelDay)) return { ok: false, why: 'used' };
+      const day = D.today();
       const r = PE.Rng.roll(`${state.rng.seed}:wheel:${day}`);
       const slices = T().wheel;
       const slice = slices[PE.Rng.pick(slices.map((s) => s.chance), r)];
       let text = '';
-      const ran = g.once(`wheel:${day}`, () => {
+      const ran = g.once(`wheel:${D.id(day)}`, () => {
         m().wheelDay = day;
         text = payReward(slice, 'wheel');
         count('wheelSpins', 1);
@@ -163,20 +161,39 @@
     // ---- Festivals: one reusable seven-day engine, six themes, 20 tiers ---------------------------------------
     // Big job 3: a rotating monthly calendar. Each month has one theme, on for its first seven days, so
     // there's always an event on or one coming up. Between events, theme and endsMs describe the next one.
-    const monthOf = (ms) => { const d = new Date(ms); return d.getUTCFullYear() * 12 + d.getUTCMonth(); };
-    const eventStart = (month) => Date.UTC(Math.floor(month / 12), month % 12, T().festival.startDay);
+    // Job 58c: from midnight to midnight by the phone's own date (it was midnight in Greenwich: 8 am in Perth).
+    const monthOf = (day) => { const p = PE.Days.parts(day); return p.y * 12 + p.m - 1; };
+    const firstDay = (month) => PE.Days.from(Math.floor(month / 12), (month % 12) + 1, T().festival.startDay);
+    const eventStart = (month) => PE.Days.startMs(firstDay(month));
     const eventTheme = (month) => T().festival.themes[month % T().festival.themes.length];
-    function festivalNow(nowMs) {
-      const len = T().festival.lengthDays * 86400000;
-      let month = monthOf(nowMs);
-      let start = eventStart(month);
-      if (nowMs >= start && nowMs < start + len) return { id: `M${month}`, month, active: true, theme: eventTheme(month), startsMs: start, endsMs: start + len };
-      if (nowMs >= start) { month += 1; start = eventStart(month); }
-      return { id: `W${month}`, month, active: false, theme: eventTheme(month), startsMs: start, endsMs: start };
+    // One festival (on), or the wait for it.
+    const festivalOn = (month) => ({ id: `M${month}`, month, active: true, theme: eventTheme(month), startsMs: eventStart(month), endsMs: PE.Days.startMs(firstDay(month) + T().festival.lengthDays) });
+    const festivalWait = (month) => ({ id: `W${month}`, month, active: false, theme: eventTheme(month), startsMs: eventStart(month), endsMs: eventStart(month) });
+    // What's on, or next, on a given day.
+    function festivalByDay(day) {
+      const month = monthOf(day), first = firstDay(month);
+      if (day < first) return festivalWait(month);
+      return day < first + T().festival.lengthDays ? festivalOn(month) : festivalWait(month + 1);
+    }
+    // ...and today. A build from before job 58c began and ended them up to half a day sooner or later than the player's own
+    // midnight. One it had running (the save upgrade marks it fromOld) stays on to whichever end is later, and one it had
+    // already ended doesn't start again.
+    function festivalNow() {
+      const f = festivalByDay(D.today());
+      const saved = m().festival;
+      const cur = /^([WM])(\d+)$/.exec(saved.id || '');
+      if (!cur) return f;
+      const month = Number(cur[2]);
+      if (cur[1] === 'M' && saved.fromOld) {
+        const on = festivalOn(month);
+        const endsMs = Math.max(on.endsMs, PE.Days.oldStartMs(firstDay(month) + T().festival.lengthDays));
+        if (g.now() < endsMs) return { ...on, endsMs };
+      }
+      return cur[1] === 'W' && f.active && month === f.month + 1 ? festivalWait(month) : f;
     }
     // The next few events after whichever is on now.
-    function festivalCalendar(n, nowMs = g.now()) {
-      const f = festivalNow(nowMs);
+    function festivalCalendar(n) {
+      const f = festivalNow();
       const list = [];
       for (let mo = f.active ? f.month + 1 : f.month; list.length < n; mo++) list.push({ theme: eventTheme(mo), startsMs: eventStart(mo) });
       return list;
@@ -188,11 +205,11 @@
       // Job 58: the bought event pass says "+25% Festival Tickets": tickets only, never cash.
       const pass = g.effects.get('festivalPassTickets', {});
       const out = { festivalTickets: Math.round(t.ticketsPerTier * tier * (bonus + pass)), cashHarvests: Math.round(t.cashHarvestsPerTier * bonus) };
-      if (tier % 5 === 0) out.title = `${festivalNow(g.now()).theme} Tier ${tier}`;
+      if (tier % 5 === 0) out.title = `${festivalNow().theme} Tier ${tier}`;
       return out;
     }
     function tickFestival(nowMs) {
-      const f = festivalNow(nowMs);
+      const f = festivalNow();
       const cur = m().festival;
       if (cur.id === f.id) return;
       // The event ended: anything reached but not claimed goes to the inbox for seven days.
@@ -433,7 +450,7 @@
       metric,
       globalMultiplier: () => bonusFor(Money.toNumber(state.currencies.empireShares)),
       festivalActive: () => m().festival.active === true,
-      dayStreak: () => (m().lastTaskDay === dayOf(g.now()) ? 1 : 0),
+      dayStreak: () => (D.isToday(m().lastTaskDay) ? 1 : 0),
       pinnedGoal() {
         rollTasks();
         const t = m().tasks.daily.find((x) => !x.claimed);
@@ -461,11 +478,10 @@
       },
       onItemGained() {},
       tick(nowMs) {
-        const day = dayOf(nowMs);
         tickFestival(nowMs);
-        if (m().lastDay !== day) {
-          m().lastDay = day;
-          rollTasks();
+        rollTasks();
+        if (!D.isToday(m().lastDay)) {
+          m().lastDay = D.today();
           m().inbox = m().inbox.filter((x) => nowMs <= x.expiresMs);
         }
         if (m().vip.offers.some((o) => nowMs > o.expiresMs) || (g.progress.hasFeature('vip') && !m().vip.offers.length)) ensureVip();
@@ -475,7 +491,7 @@
       taskProgress: (t) => Math.max(0, metric(t.metric) - t.start),
       claimTask,
       spinWheel,
-      wheelUsed: () => m().wheelDay === dayOf(g.now()),
+      wheelUsed: () => D.isToday(m().wheelDay),
       // An extra spin (from an optional ad). label makes each one pay once.
       spinBonus(label) {
         const r = PE.Rng.roll(`${state.rng.seed}:wheel:${label}`);
@@ -490,10 +506,10 @@
       achievementCount: () => T().achievements.length * T().achievements[0].tiers.length,
       rivalList,
       beatRival,
-      festivalNow: () => festivalNow(g.now()),
-      festivalAt: festivalNow,
+      festivalNow,
+      festivalAt: (ms) => festivalByDay(PE.Days.of(ms)),
       festivalCalendar,
-      currentEvent() { const f = festivalNow(g.now()); return f.active ? g.data.events.find((e) => e.name === f.theme) : null; },
+      currentEvent() { const f = festivalNow(); return f.active ? g.data.events.find((e) => e.name === f.theme) : null; },
       eventNamed: (name) => g.data.events.find((e) => e.name === name),
       festivalState: () => m().festival,
       tierNeed,

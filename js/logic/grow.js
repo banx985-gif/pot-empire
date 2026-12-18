@@ -70,7 +70,7 @@
         stationFull: planted.length === st.pots.length,
         stationMixed: distinct.size >= 2,
         stationSame: planted.length >= 2 && distinct.size === 1,
-        firstHarvestToday: state.stats.lastHarvestDay !== Math.floor(g.now() / 86400000),
+        firstHarvestToday: !g.days.isToday(state.stats.lastHarvestDay),
         recentContract: g.now() < (state.stats.recentContractUntilMs || 0),
         ...extra,
       };
@@ -261,7 +261,7 @@
       addMastery(plant.s, masteryGain);
       st.harvests += 1;
       state.stats.harvests += 1;
-      state.stats.lastHarvestDay = Math.floor(g.now() / 86400000);
+      state.stats.lastHarvestDay = g.days.today();
       state.stats.bestGrade[plant.s] = Math.max(state.stats.bestGrade[plant.s] ?? 0, plant.q);
       if (g.facilities) g.facilities.addLocalXp(fid, B.facilityEconomy.localXpPerHarvest);
       if (g.stock) g.stock.onHarvest(s, plant.q, cash, ctx);

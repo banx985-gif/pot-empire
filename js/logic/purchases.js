@@ -22,7 +22,6 @@
     const S = () => data.shop;
     const product = (id) => S().products.find((p) => p.id === id);
     const ent = () => state.entitlements;
-    const dayOf = (ms) => Math.floor(ms / 86400000);
 
     function cashFromHarvests(n) { return Math.max(n * 10, Math.round(state.meta.typicalHarvest * n)); }
 
@@ -135,8 +134,7 @@
     // ---- Rewarded ads -------------------------------------------------------------------------------
     const L = () => B.rewardedAdLimitsPerDay;
     function adDay() {
-      const day = dayOf(g.now());
-      if (state.ads.day !== day) { state.ads.day = day; state.ads.counts = {}; }
+      if (!g.days.isToday(state.ads.day)) { state.ads.day = g.days.today(); state.ads.counts = {}; }
       return state.ads;
     }
     function left(kind) {

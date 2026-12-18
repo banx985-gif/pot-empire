@@ -29,13 +29,9 @@
       return state.money;
     };
     const P = () => B.moneyPass;
-    const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-    // Job 58: today by the phone's own date, but never an earlier day than one already seen. (Game time itself never
-    // goes back, but the DATE could: switching the phone to a time zone where it's still yesterday handed out the
-    // free gift and the daily deals a second time.)
-    const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
-    function today() { const m = M(); const n = dayNum(g.now()); if (!(m.dayHigh >= n)) m.dayHigh = n; return m.dayHigh; }
-    const todayKey = () => { const d = new Date(today() * DAY); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
+    // Today as text, from the day the whole game shares (js/logic/days.js, job 58c: the guard job 58 put here, so the date
+    // never goes back to one already seen, lives there now). Written 2026-1-5, as every save and reward id since job 38 has it.
+    const todayKey = () => { const p = PE.Days.parts(g.days.today()); return `${p.y}-${p.m}-${p.d}`; };
     const owns = (id) => state.purchases.some((x) => x.productId === id);
     const doubleCash = () => owns('double_cash');
 
@@ -324,7 +320,7 @@
         return { ok: true, text };
       },
       // When today's deals change: local midnight.
-      refreshMs() { const d = new Date(g.now()); d.setHours(24, 0, 0, 0); return d.getTime() - g.now(); },
+      refreshMs: () => g.days.nextMs() - g.now(),
     };
     // What a deal, a pack or a season step gives.
     function grant(gr, why) {
@@ -338,7 +334,7 @@
       if (gr.title && !state.player.titles.includes(gr.title)) { state.player.titles.push(gr.title); text.push(`Title: ${gr.title}`); }
       return text.join(', ');
     }
-    g.moneyPass = { grant, state: M, dayOf, todayKey };
+    g.moneyPass = { grant, state: M, todayKey };
 
     // ---- Season pass: the weekly Event Hub stars as two tracks ----------------------------------------------------
     const SP = () => P().season;

@@ -23,7 +23,7 @@
     const h = d.getHours() + d.getMinutes() / 60;
     const part = h >= 21 || h < 6 ? 'night' : h >= 18 ? 'evening' : h < 9 ? 'morning' : 'day';
     // Rain: a steady pick from the date, so it's the same all day for everyone on that date, and it can be tested.
-    const day = Math.floor((ms - d.getTimezoneOffset() * 60000) / 86400000);
+    const day = PE.Days.of(ms);
     let x = (day * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1597334677) >>> 0;
     const rainy = x % 4 === 0;
     const start = 9 + (x % 9);   // starts between 9 am and 5 pm, lasts two hours

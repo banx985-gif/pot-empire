@@ -154,7 +154,7 @@
         const text = document.getElementById('backup-text').value;
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-        a.download = `pot-empire-backup-${new Date().toISOString().slice(0, 10)}.txt`;
+        a.download = `pot-empire-backup-${PE.Days.text(PE.Days.of(Date.now()))}.txt`;
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       },

@@ -5,7 +5,7 @@
 //
 // Saves hold plain facts only (ids, numbers, UTC times), never anything from Phaser.
 (function (PE) {
-  const CURRENT_VERSION = 11;
+  const CURRENT_VERSION = 12;
 
   function newCollections() {
     return { owned: {}, productsUnlocked: {}, relicsByDistrict: {}, stickersByBusiness: {}, decorByFacility: {}, packagingBySku: {}, loadouts: [] };
@@ -96,7 +96,7 @@
         collectionTokens: '0', festivalTickets: '0', rainbowGems: '0',
       },
       player: { level: 1, xp: '0', talentPoints: 1, talents: {}, pendingChoices: [], titles: [] },
-      time: { offsetMs: 0, highWaterMs: nowMs, lastActiveMs: nowMs, rollbacks: 0 },
+      time: { offsetMs: 0, highWaterMs: nowMs, lastActiveMs: nowMs, rollbacks: 0, dayHigh: null },   // dayHigh: the latest day seen (js/logic/days.js)
       rng: { seed: nowUtc, counter: 0 },
       stats: { harvests: 0, lifetimeCash: '0', offlineClaims: 0, bestGrade: {}, lastHarvestDay: null, deliveries: 0 },
       unlockedStrains: { 'STR-001': true },
@@ -237,6 +237,38 @@
     10(old) {
       const s = old;
       s.money = { ...newMoneyState(), ...(s.money || {}) };
+      return s;
+    },
+    // Version 12 (job 58c): one kind of day, the phone's own date (js/logic/days.js). Until now these counted their days
+    // from midnight in Greenwich. Each keeps its old day and gets the date on the phone it was done on, so nothing done
+    // today can be done again today, nothing waiting is lost, and a streak carries on. (The free gift, the deals and the
+    // Event Hub went by the phone's date already: they stay as they are.)
+    11(old) {
+      const s = old;
+      const t = s.time;
+      // The latest moment this save knows about: nothing in it can have been done after that. (None at all: a damaged
+      // save, which checkState below turns away.)
+      const seen = t && [t.highWaterMs, t.lastActiveMs, Date.parse(s.lastSeenUtc)].find((x) => Number.isFinite(x));
+      if (!seen) return s;
+      // Job 58's guard (the date never goes back to one already seen) moves here from the money pass, for everything.
+      const of = PE.Days.of(seen);
+      t.dayHigh = s.money && Number.isInteger(s.money.dayHigh) ? Math.min(Math.max(of, s.money.dayHigh), of + 2) : of;
+      if (s.money) delete s.money.dayHigh;
+      const carry = (part, key) => { if (part && typeof part === 'object') part[key] = PE.Days.fromOld(part[key], seen, t.dayHigh); };
+      const carryWeek = (part, key) => { if (part && typeof part === 'object') part[key] = PE.Days.weekFromOld(part[key], seen); };
+      carry(s.calendar, 'lastClaimDay');
+      carry(s.calendar, 'lastShownDay');
+      carryWeek(s.calendar, 'catchUpWeek');
+      carry(s.meta, 'wheelDay');
+      carry(s.meta, 'lastTaskDay');
+      carry(s.meta, 'lastDay');
+      carry(s.ads, 'day');
+      carry(s.map && s.map.gift, 'day');
+      carry(s.depot, 'day');
+      carry(s.stats, 'lastHarvestDay');
+      carry(s.meta && s.meta.tasks, 'day');
+      carryWeek(s.meta && s.meta.tasks, 'week');
+      if (s.meta && s.meta.festival && s.meta.festival.active) s.meta.festival.fromOld = true;
       return s;
     },
   };

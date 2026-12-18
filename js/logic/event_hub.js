@@ -14,54 +14,47 @@
   PE.Game.register('eventHub', (g) => {
     const { state } = g;
     const D = () => PE.Data.eventHub;
-    const DAY = 86400000;
-
-    // The player's own date (their phone's time zone), as YYYY-MM-DD.
-    const pad = (n) => String(n).padStart(2, '0');
-    const dateKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-    const midnight = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
-    // A day later at midnight (not + 24 hours: a clock change day is 23 or 25 hours long).
-    const nextMidnight = (ms) => { const d = new Date(midnight(ms)); d.setDate(d.getDate() + 1); return d.getTime(); };
-    const weekKey = (ms) => { const d = new Date(midnight(ms)); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dateKey(d.getTime()); };
+    // The player's own date, from the day the whole game shares (js/logic/days.js), as YYYY-MM-DD. A week here starts on Monday.
+    const D8 = PE.Days;
+    const monday = (day) => day - ((D8.weekday(day) + 6) % 7);
+    const dateKey = (ms) => D8.text(D8.of(ms));
+    const weekKey = (ms) => D8.text(monday(D8.of(ms)));
 
     function s() {
       if (!state.eventHub) state.eventHub = { levels: {}, week: null, stars: 0, weekBest: {}, wins: {}, milestones: {}, paidDay: null, paid: { day: {}, week: {} }, force: false, seen: false };
       const E = state.eventHub;
-      const wk = weekKey(g.now());
+      const day = g.days.today();
+      const wk = D8.text(monday(day));
       // Job 58: only ever forwards. A phone moved to a time zone where it's still last week (or yesterday) keeps this
       // week's stars, prizes and paid season pass; it used to wipe them, and going back and forth gave fresh prizes.
       if (E.week !== wk && !(E.week && wk < E.week)) Object.assign(E, { week: wk, stars: 0, weekBest: {}, wins: {}, milestones: {}, paid: { day: {}, week: {} }, paidDay: null });
-      const today = dateKey(g.now());
+      const today = D8.text(day);
       if (E.paidDay !== today && !(E.paidDay && today < E.paidDay)) { E.paidDay = today; E.paid.day = {}; }
       return E;
     }
     const eventDay = () => { const d = state.settings.eventDay; return Number.isInteger(d) && d >= 0 && d <= 6 ? d : D().defaultDay; };
 
-    // Is this event on at this moment? Returns { on, startsMs, endsMs } by the player's own date.
-    function timing(ev, ms = g.now()) {
+    // Is this event on? Returns { on, startsMs, endsMs } by the player's own date: today, or the date of the moment asked about.
+    function timing(ev, ms) {
       const W = ev.when || {};
+      const day = ms === undefined ? g.days.today() : D8.of(ms);
       if (W.weekly) {
-        if (s().force && !(PE.Data && PE.Data.release && PE.Data.release.mode === 'live')) return { on: true, startsMs: midnight(ms), endsMs: nextMidnight(ms), forced: true };
-        const today = new Date(ms).getDay();
-        const wait = (eventDay() - today + 7) % 7;
-        if (wait === 0) return { on: true, startsMs: midnight(ms), endsMs: nextMidnight(ms) };
-        const d = new Date(midnight(ms)); d.setDate(d.getDate() + wait);
-        const start = d.getTime();
-        d.setDate(d.getDate() + 1);
-        return { on: false, startsMs: start, endsMs: d.getTime() };
+        if (s().force && !(PE.Data && PE.Data.release && PE.Data.release.mode === 'live')) return { on: true, startsMs: D8.startMs(day), endsMs: D8.startMs(day + 1), forced: true };
+        const wait = (eventDay() - D8.weekday(day) + 7) % 7;
+        return { on: wait === 0, startsMs: D8.startMs(day + wait), endsMs: D8.startMs(day + wait + 1) };
       }
       if (W.from && W.to) {
         // A date range each year (for later events). Ranges over New Year aren't needed yet.
-        const y = new Date(ms).getFullYear();
-        const day = (txt, year) => { const [m, dd] = txt.split('-').map(Number); return new Date(year, m - 1, dd).getTime(); };
+        const y = D8.parts(day).y;
+        const date = (txt, year) => { const [m, dd] = txt.split('-').map(Number); return D8.from(year, m, dd); };
         for (const year of [y, y + 1]) {
-          const a = day(W.from, year), b = nextMidnight(day(W.to, year));
-          if (ms < b) return { on: ms >= a, startsMs: a, endsMs: b };
+          const a = date(W.from, year), b = date(W.to, year);
+          if (day <= b) return { on: day >= a, startsMs: D8.startMs(a), endsMs: D8.startMs(b + 1) };
         }
       }
       return { on: false, startsMs: Infinity, endsMs: Infinity };
     }
-    function list(ms = g.now()) { return D().events.map((ev) => ({ ...ev, ...timing(ev, ms) })); }
+    function list(ms) { return D().events.map((ev) => ({ ...ev, ...timing(ev, ms) })); }
     const weekly = () => list().find((e) => e.id === 'weekly');
 
     // ---- Paying, within the caps -------------------------------------------------------------------------------------

@@ -83,7 +83,7 @@
       if (ripe < Infinity) out.harvest = at(ripe);
       if (tank < Infinity) out.tank = at(tank);
       if (order < Infinity) out.orders = at(order);
-      if (!g.calendar.canClaim()) out.daily = at((Math.floor(gnow / 86400000) + 1) * 86400000);
+      if (!g.calendar.canClaim()) out.daily = at(g.calendar.nextClaimMs());   // job 58c: the player's own midnight (moved to 8 am below)
       const f = g.meta.festivalNow();
       if (!f.active && f.startsMs > gnow) out.event = at(f.startsMs);
       // Job 25: when the time-away automation will have run its full time (only if a station runs by itself).
