@@ -120,6 +120,9 @@
         this.events.off('wake');
         this.unsub();
         if (this.lifeShutdown) this.lifeShutdown();
+        // Job 57: the people and rival signs from this visit are gone. Coming back, nothing may touch them before the
+        // new ones are made (a rival beaten while away made the map change a sign that no longer existed, and the game stopped).
+        this.lifeStale = true;
       });
     }
 
@@ -411,7 +414,7 @@
         if (showBubble) { this.drawBubble(v.bubble, st); v.bubble.c.setScale(k); }
       }
       if (this.refreshFields) this.refreshFields();
-      if (this.refreshLife) this.refreshLife();
+      if (this.refreshLife && this.life && !this.lifeStale) this.refreshLife();
       // Something off the side of the screen needs you: a red arrow points to it.
       const seen = this.cameras.main.worldView;
       PE.EdgeArrows.update(this, [...this.views.values()].filter((v) => (v.status.kind === 'ready' || v.status.kind === 'done') && (v.s.x < seen.x || v.s.x > seen.right || v.s.y - 90 < seen.y || v.s.y - 90 > seen.bottom)).map((v) => ({ id: v.fid, x: v.s.x, y: v.s.y - 90, tap: () => { this.cameras.main.centerOn(v.s.x, v.s.y - 110); this.cameras.main.preRender(); this.clampCamera(0); } })));

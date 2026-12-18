@@ -97,6 +97,7 @@
     PE.Native.init();
     PE.Notify.init();
     PE.Tips.init();
+    PE.Moments.init();   // job 57: the one clean-up for screen changes and the one line for big moments
 
     // A picture or sound the game's loader couldn't fetch goes in the log.
     const baseNext = Phaser.Loader.LoaderPlugin.prototype.nextFile;
@@ -170,7 +171,12 @@
         try { history.pushState({ pot: 1 }, ''); guard = true; } catch (e) { /* no history: on-screen Back still works */ }
       }
     }
+    let routeBefore = null;
     router.onChange((route) => {
+      // Job 57: the one clean-up, on every change of screen (Back included): anything that belonged to the screen being
+      // left goes now, before the new screen is set up.
+      PE.Cleanup.run(routeBefore, route);
+      routeBefore = route;
       setTimeout(() => PE.Dom.unparkModal(), 0);   // job 36: a pop-up put aside for the gem shop comes back
       // Job 35: the music for where you are: the title screen, the Event Hub (and Bud Match), or the playlist.
       if (PE.Music) { PE.Music.setMood(route.name === 'title' ? 'title' : route.name === 'eventHub' || route.name === 'budMatch' ? 'event' : 'play'); }
@@ -183,9 +189,10 @@
       } else {
         showScene(route);
         // First open of the day: the calendar comes up once, if today's reward is waiting. Skippable.
+        // Job 57: it takes its turn in the line for big moments, so it never opens under a story chapter or a pop-up.
         if (route.name !== 'title' && !route.params.test && !g.tutorial.active() && g.calendar.shouldShow()) {
-          g.calendar.markShown();
-          setTimeout(() => { if (!PE.Dom.panelRoute) router.go('calendar', { auto: true }); }, 0);
+          PE.Moments.calendarDue();
+          setTimeout(() => PE.Moments.pump(), 0);
         }
       }
       syncGuard();
@@ -279,13 +286,15 @@
       if (type === 'renovated') (app.renovating = app.renovating || {})[e.fid] = Date.now() + PE.App.RENOVATION_SIGN_MS;
       if (type === 'levelUp') {
         PE.Dom.toast(`Level ${e.level}!${e.rewards.length ? ' ' + e.rewards[0] : ''}`, 'big', 'RWD-06');
-        if (PE.MoneyUI) PE.MoneyUI.levelUp(e);   // job 38: double its cash with an optional ad
+        // Job 38: double its cash with an optional ad. Job 57: the pop-up waits its turn (after a celebration, never under a story).
+        if (PE.MoneyUI) { PE.Moments.add({ kind: 'levelUp', show: () => PE.MoneyUI.levelUp(e) }); setTimeout(() => PE.Moments.pump(), 0); }
       } else if (type === 'celebrate') {
         PE.Celebrate.add(e);
       } else if (type === 'chestOpened') {
         PE.ChestReveal.add(e);
       } else if (type === 'rivalBeaten') {
-        PE.Story.show(e.id);
+        // Job 57: the chapter waits until the celebration has finished (js/ui/moments.js). The save remembers it until it's been read.
+        PE.Story.beaten(e.id);
       } else if (type === 'helperSay') {
         PE.HelperUI.add(e);
       } else if (type === 'masteryReward') {

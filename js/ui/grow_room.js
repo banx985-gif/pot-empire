@@ -88,9 +88,21 @@
         this.unsub();
         this.stationViews.forEach((v) => { v.gone = true; });
         PE.EdgeArrows.clear();
+        this.tidyAway();
         for (const k of this.textures.getTextureKeys()) if (k.startsWith('buds-')) this.textures.remove(k);
       });
-      this.events.on('sleep', () => { PE.EdgeArrows.clear(); PE.Sound.setGrowRoom(false); });
+      this.events.on('sleep', () => { PE.EdgeArrows.clear(); PE.Sound.setGrowRoom(false); this.tidyAway(); });
+      // Job 57: closing or going to sleep, the room takes its own pop-ups with it: the seed pop-up, a seed or tool in the
+      // hand, and the stash jar. (It used to leave this to the top bar's refresh, which is off on the title screen.)
+      this.tidyAway = () => {
+        const T = PE.GrowTools;
+        if (!T) return;
+        T.closeStash();
+        T.cancel();
+        const top = PE.App.router.current();
+        const stays = !!top && (top.name === 'garage' || top.name === 'field') && this.scene.isActive();
+        if (!stays) T.syncJar(false);
+      };
 
       this.makeRoomTextures();
       // Job 21: a brighter room. The whole room's picture is lifted a little (on phones with the graphics-card mode),

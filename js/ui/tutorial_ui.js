@@ -93,7 +93,21 @@
       if (!g.tutorial.active()) { if (!$('tutor').hidden) Tutorial.hide(); return; }
       if (Tutorial.paused()) { Tutorial.hide(); return; }
       g.tutorial.update();
+      if (Tutorial.offScreen()) { Tutorial.hide(); return; }
       Tutorial.draw();
+    },
+    // Job 57: a step only shows on the screen it belongs to (the same rule the clean-up uses). Over any other screen, a
+    // menu opened during the guide for one, the hand, arrow and dimming stay away until the player is back.
+    offScreen() { const top = PE.App.router.current(); return !top || !PE.App.g.tutorial.onScreen(top.name); },
+    // Job 57: the screen changed. Look again at once (not at the next tick): hidden on the title, a step back if this
+    // step doesn't belong on the new screen, and the hand and arrow never left pointing at something that's gone.
+    routeChanged() {
+      const g = PE.App.g;
+      if (!g.tutorial.active() || Tutorial.paused()) { Tutorial.hide(); return; }
+      g.tutorial.update();
+      if (Tutorial.offScreen()) { Tutorial.hide(); return; }
+      Tutorial.box = null;
+      Tutorial.draw(true);
     },
     hide() { const el = $('tutor'); el.hidden = true; el.innerHTML = ''; el.className = ''; document.body.classList.remove('tut-open'); Tutorial.stopHand(); Tutorial.shownStep = null; Tutorial.box = null; },
     draw(force) {
@@ -210,7 +224,8 @@
     hintTick() {
       const g = PE.App.g;
       if (g.tutorial.active() || Tutorial.paused() || PE.Dom.isTouching() || PE.HelperUI.now || PE.HelperUI.waiting.length) return;
-      if (performance.now() - (Tutorial.lastHint || -60000) < 20000) return;
+      // Job 57: hints and tips share one clock: one at a time, at least 20 seconds apart.
+      if (PE.Tips.now || !PE.Moments.hintGapOk()) return;
       const h = g.tutorial.dueHint();
       if (!h) return;
       g.tutorial.markHint(h.id);

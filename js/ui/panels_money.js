@@ -198,7 +198,7 @@
       const top = PE.App.router.current();
       const gs = PE.App.game && PE.App.game.scene.getScene('garage');
       return !top || (top.name !== 'empire' && top.name !== 'garage') || !!PE.Dom.panelRoute || !!PE.Dom.modalNow || PE.Dom.isTouching()
-        || !!(gs && gs.harvestAnims && gs.harvestAnims.length) || !!(PE.ChestReveal && PE.ChestReveal.now) || !!(PE.HelperUI && PE.HelperUI.now);
+        || !!(gs && gs.harvestAnims && gs.harvestAnims.length) || !!(PE.ChestReveal && PE.ChestReveal.now) || !!(PE.HelperUI && PE.HelperUI.now) || !!(PE.Celebrate && PE.Celebrate.now) || !!(PE.Moments && PE.Moments.line.length);
     },
     check() {
       const game = g();

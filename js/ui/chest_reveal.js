@@ -44,9 +44,7 @@
     },
     pump() {
       if (this.now || !this.waiting.length || !PE.App || !PE.App.game) return;
-      if (PE.Dom.modalNow || PE.Dom.isTouching() || (PE.HelperUI && PE.HelperUI.now) || PE.App.g.tutorial.active()) return;
-      const top = PE.App.router.current();
-      if (!top || top.name === 'title') return;
+      if (PE.Dom.isTouching() || PE.App.g.tutorial.active() || !PE.Moments.free('chest')) return;   // job 57: one big moment at a time
       const e = this.now = this.waiting.shift();
       const calm = still();
       PE.Sound.play('chest');
@@ -92,9 +90,14 @@
       el.hidden = true;
       el.innerHTML = '';
     },
+    // Job 57: gone to the title screen with a chest open: it waits and opens again back in the game.
+    stepBack() {
+      const e = this.now;
+      this.close();
+      if (e) this.waiting.unshift(e);
+    },
     init() {
       PE.Dom.attachTaps($('reveal'), () => this.tap());
-      setInterval(() => this.pump(), 300);
     },
   };
   PE.ChestReveal = Reveal;

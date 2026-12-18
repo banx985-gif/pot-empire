@@ -123,6 +123,13 @@
       stepIndex: () => T().step,
       total: () => steps().length,
       emptyPot,
+      // Job 57: does the step we're on belong on this screen? (data/tutorial.js: screen; the first grow room if it has none.)
+      onScreen(route = view.route()) {
+        const s = T().done ? null : steps()[T().step];
+        if (!s) return false;
+        const list = s.screen ? [].concat(s.screen) : ['garage'];
+        return list.includes(route);
+      },
       // Called often by the drawing side. Moves on when the step's job is done.
       update() {
         const t = T();

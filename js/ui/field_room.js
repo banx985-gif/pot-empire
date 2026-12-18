@@ -34,7 +34,13 @@
       this.events.once('shutdown', () => {
         this.ready = false;
         this.unsub();
-        if (PE.GrowTools) PE.GrowTools.closeStash();
+        if (PE.GrowTools) {
+          PE.GrowTools.closeStash();
+          PE.GrowTools.cancel();
+          // Job 57: the stash jar goes with the field, unless the next screen is a grow room or another field.
+          const top = PE.App.router.current();
+          if (!top || (top.name !== 'garage' && top.name !== 'field')) PE.GrowTools.syncJar(false);
+        }
         for (const k of this.artKeys || []) if (this.textures.exists(k)) this.textures.remove(k);
       });
       this.ready = true;

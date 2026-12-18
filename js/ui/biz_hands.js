@@ -128,7 +128,19 @@
         const s = scene(), over = d.moved && s ? s.slotAtPage(ev.clientX, ev.clientY - 40) : null;
         if (s) s.dropGlow(over);
       };
+      // Job 57: the screen changed (or the game was put away) with a product in the hand: it's let go, nothing is stocked.
+      Hands.cancel = () => {
+        Hands.cancel = null;
+        window.removeEventListener('pointermove', move, true);
+        window.removeEventListener('pointerup', up, true);
+        window.removeEventListener('pointercancel', up, true);
+        Hands.drag = null;
+        ghost.remove();
+        const s = scene();
+        if (s) s.dropGlow(null);
+      };
       const up = (ev) => {
+        Hands.cancel = null;
         window.removeEventListener('pointermove', move, true);
         window.removeEventListener('pointerup', up, true);
         window.removeEventListener('pointercancel', up, true);

@@ -75,6 +75,26 @@
       return { ok: ran, text };
     }
 
+    // Job 57: can it be claimed right now? The Claim buttons and the red dots on the map both ask these, so they can't disagree.
+    const taskReady = (t) => !t.claimed && metric(t.metric) - t.start >= t.target;
+    const rivalReady = (r) => !!r && r.done && !r.beaten;
+    // An award row shows its first unclaimed tier; that's the one that can be claimed.
+    function achievementsReady() {
+      const list = achievementList();
+      const out = [];
+      for (const grp of new Set(list.map((a) => a.group))) {
+        const next = list.filter((a) => a.group === grp).find((a) => !a.claimed);
+        if (next && next.done) out.push(next);
+      }
+      return out;
+    }
+    function claimable() {
+      rollTasks();
+      const tk = m().tasks;
+      const inbox = m().inbox.length;
+      return { tasks: tk.daily.filter(taskReady).length + tk.weekly.filter(taskReady).length + inbox, achievements: achievementsReady().length, rivals: rivalList().filter(rivalReady).length };
+    }
+
     // ---- Prize wheel: one free spin a day -----------------------------------------------------------------
     function spinWheel() {
       const day = dayOf(g.now());
@@ -464,6 +484,7 @@
       festivalReward,
       claimFestivalTier,
       inbox: () => m().inbox,
+      taskReady, rivalReady, achievementsReady, claimable,
       claimInbox,
       prestigePreview,
       prestige,

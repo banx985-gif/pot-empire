@@ -180,6 +180,17 @@
       const gems = m.noGems || /pretend/.test(m.cls || '') ? '' : `<button class="gem-hit card-gems" data-act="__gems" aria-label="Rainbow Gems: get more"><span class="gems">${icon('CUR-02', 20)}${PE.Money.format(PE.App.g.state.currencies.rainbowGems)}</span></button>`;
       el.innerHTML = `<div class="card ${m.cls || ''}">${gems}<h3>${m.titleHtml || esc(m.title)}</h3><div class="body">${m.html}</div><div class="row">${buttons}</div></div>`;
       el.hidden = false;
+      // Job 57: a pop-up that waited behind another one starts its animation and typing now, when it's really on screen.
+      if (m.onShow) m.onShow(el.querySelector('.card'));
+    },
+    // Job 57: pop-ups that belong to a menu (owner: its name), showing or waiting.
+    // (One put aside for a trip to the gem shop isn't counted: it comes back when the shop closes.)
+    ownedModals() { return [this.modalNow, ...this.modalQueue].filter((m) => m && m.owner); },
+    // The menu was left: its pop-ups go with it. None of their buttons run.
+    dropOwned(keepOwner) {
+      const gone = (m) => m && m.owner && m.owner !== keepOwner;
+      this.modalQueue = this.modalQueue.filter((m) => !gone(m));
+      if (gone(this.modalNow)) { this.modalNow = null; this.nextModal(); }
     },
     runModal(act) {
       const m = this.modalNow;

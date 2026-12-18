@@ -47,7 +47,8 @@
       const app = PE.App;
       if (!app || !app.game || PE.Dom.modalNow || PE.Dom.isTouching() || (PE.ChestReveal && PE.ChestReveal.now) || app.g.tutorial.active() || !PE.AgeGate.answered()) return false;
       const top = app.router.current();
-      return !!top && top.name !== 'title';
+      // Job 57: one big moment at a time (js/ui/moments.js): not while a celebration, a pop-up or the daily calendar is up.
+      return !!top && top.name !== 'title' && PE.Moments.free('helper');
     },
     pump() {
       if (this.now || !this.waiting.length || !this.canShow()) return;
@@ -84,10 +85,19 @@
       this.extras.forEach((t) => { clearTimeout(t); clearInterval(t); });
       this.extras = [];
       this.typing = false;
+      if (this.now && this.now.hint) PE.Moments.hintShown();   // the 20 seconds to the next hint or tip start now
       this.now = null;
       const el = $('helper');
       el.hidden = true;
       el.innerHTML = '';
+    },
+    // Job 57: the screen changed while a helper was talking. The bubble goes, and the line waits at the front of the
+    // queue to be said again (from the start) on the next screen it can show on.
+    stepBack() {
+      const e = this.now;
+      this.now = null;   // it hasn't been read yet, so the hint clock doesn't start
+      this.close();
+      if (e) this.waiting.unshift(e);
     },
   };
 
@@ -121,6 +131,8 @@
     },
     pump() {
       if (this.now || !this.waiting.length || !PE.App || !PE.App.game) return;
+      // Job 57: never on the title screen, and never over a pop-up, a helper or a chest: it waits its turn.
+      if (!PE.Moments.free('celebrate')) return;
       const e = this.now = this.waiting.shift();
       const calm = still();
       const small = e.kind === 'station';
@@ -145,7 +157,17 @@
       const el = $('celebrate');
       el.hidden = true;
       el.innerHTML = '';
-      setTimeout(() => this.pump(), 120);
+      setTimeout(() => PE.Moments.pump(), 120);
+    },
+    // Job 57: gone to the title screen with a banner up: it waits and shows again back in the game.
+    stepBack() {
+      const e = this.now;
+      clearTimeout(this.timer);
+      this.now = null;
+      const el = $('celebrate');
+      el.hidden = true;
+      el.innerHTML = '';
+      if (e) this.waiting.unshift(e);
     },
   };
 
@@ -154,6 +176,6 @@
   PE.HelperUI.init = () => {
     PE.Dom.attachTaps($('helper'), () => HelperUI.close());
     PE.Dom.attachTaps($('celebrate'), (act) => { if (act === 'skip') Celebrate.close(); });
-    setInterval(() => HelperUI.pump(), 400);
+    // (Job 57: the one pump for every big moment is in js/ui/moments.js.)
   };
 })(globalThis.PE = globalThis.PE || {});

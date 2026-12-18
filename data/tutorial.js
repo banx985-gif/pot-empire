@@ -14,6 +14,8 @@
 //   drain       the station's water meter is low when this step starts, so watering has something to do
 //   skipIf      skip this step when it can't be done (say, on a replay with no empty pots)
 //   needs       this step only makes sense while this is true; if it stops being true, go back a step
+//   screen      the screen (or menu) this step belongs to. Without one: the first grow room ('garage'). Job 57: the
+//               checks fail if a step's hand or arrow is ever showing on any other screen.
 //   gift        hand over just enough cash for the first upgrade, once ever
 //   speedUp     offer a free "grow it now" button, once ever
 //
@@ -22,18 +24,18 @@
 globalThis.PE.Data.tutorial = {
   steps: [
     { id: 'welcome', who: 'HAZE', face: 'HAZE-27', move: 'greet', talk: true, camera: 'close', text: "Kid! You made it. This garage is all that's left of the family business. Let's wake it up.", until: 'next' },
-    { id: 'seed', who: 'HAZE', face: 'HAZE-03', camera: 'close', drag: 'seed', text: 'Tap the pot, then drag a seed onto it!', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot' },
+    { id: 'seed', who: 'HAZE', face: 'HAZE-03', camera: 'close', drag: 'seed', text: 'Tap the pot, then drag a seed onto it!', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot', screen: ['garage', 'strainPicker'] },
     { id: 'lights', who: 'BUDZ', face: 'BUDZ-19', move: 'cheer', talk: true, camera: 'close', text: "Lights on! See that? The whole place wakes up when something's growing.", until: 'next' },
     { id: 'water', who: 'LEAFY', face: 'LEAFY-03', camera: 'close', drain: true, text: 'Thirsty! Tap the pump to fill the tank, then hit Spray!', point: 'pump', until: 'wateredOne', skipIf: 'nothingGrowing' },
     { id: 'wait', who: 'BUDZ', face: 'BUDZ-03', camera: 'close', text: 'Growing! First one is on me. Tap to grow it now.', until: 'somethingRipe', speedUp: true, skipIf: 'nothingGrowing' },
     { id: 'harvest', who: 'HAZE', face: 'HAZE-04', camera: 'close', drag: 'flick', text: 'See it glow? Flick the shears across it!', point: 'ripePot', until: 'harvested', skipIf: 'nothingRipe' },
     { id: 'sold', who: 'LEAFY', face: 'LEAFY-03', move: 'think', talk: true, text: 'Buds sell by themselves. Cash goes up top. Please do not spend it all on sneakers. Budz.', point: 'cash', until: 'next' },
-    { id: 'seedAgain', who: 'HAZE', face: 'HAZE-03', drag: 'seed', text: 'Plant another one. Tap a pot.', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot' },
+    { id: 'seedAgain', who: 'HAZE', face: 'HAZE-03', drag: 'seed', text: 'Plant another one. Tap a pot.', point: 'seedTarget', until: 'plantedOne', skipIf: 'noEmptyPot', screen: ['garage', 'strainPicker'] },
     { id: 'bench', who: 'HAZE', face: 'HAZE-22', text: 'A little startup envelope. Tap the bench.', point: 'firstBench', until: 'stationOpen', gift: true, skipIf: 'cantUpgrade' },
-    { id: 'upgrade', who: 'BUDZ', face: 'BUDZ-21', text: 'A bigger light! Faster plants!', point: 'upgradeLight', until: 'upgraded', needs: 'stationOpen', skipIf: 'stationShut' },
-    { id: 'closeSheet', who: 'LEAFY', face: 'LEAFY-03', text: 'Good. Close that before Budz buys another.', point: 'closePanel', until: 'noPanel', skipIf: 'stationShut' },
+    { id: 'upgrade', who: 'BUDZ', face: 'BUDZ-21', text: 'A bigger light! Faster plants!', point: 'upgradeLight', until: 'upgraded', needs: 'stationOpen', skipIf: 'stationShut', screen: 'station' },
+    { id: 'closeSheet', who: 'LEAFY', face: 'LEAFY-03', text: 'Good. Close that before Budz buys another.', point: 'closePanel', until: 'noPanel', skipIf: 'stationShut', screen: 'station' },
     { id: 'toMap', who: 'BUDZ', face: 'BUDZ-37', text: "Now the fun bit. Let's see the neighbourhood!", point: 'navEmpire', until: 'onMap', skipIf: 'onMap' },
-    { id: 'map', who: 'HAZE', face: 'HAZE-42', move: 'clap', talk: true, text: "This is Old Town. Tap a building to go in. A red mark means it needs you. I'm off for a nap.", until: 'next' },
+    { id: 'map', who: 'HAZE', face: 'HAZE-42', move: 'clap', talk: true, text: "This is Old Town. Tap a building to go in. A red mark means it needs you. I'm off for a nap.", until: 'next', needs: 'onMap', screen: 'empire' },
   ],
 
   hints: [

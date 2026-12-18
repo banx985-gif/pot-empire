@@ -195,7 +195,7 @@
           { label: 'Yes please', style: 'go', onTap: () => { ui.notifyAnswer = 'yes'; S().notify = true; PE.App.saveGame(); Notify.check(true); } },
         ],
       });
-      setTimeout(() => { const el = document.querySelector('#modal .notify-haze'); if (el) PE.AnimDom.play(el, 'greet'); }, 50);
+      setTimeout(() => { const el = document.querySelector('#modal .notify-haze'); if (el) PE.AnimDom.play(el, 'greet'); }, 50);   // (if it had to wait behind another pop-up he just stands)
     },
     // A switch changed in Settings: anything booked that's now off is cancelled.
     changed() { Notify.cancel(); },

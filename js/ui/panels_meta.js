@@ -10,11 +10,13 @@
   const paid = (r) => { if (r.ok && r.text) toast(r.text); PE.App.saveGame(); };
 
   // The round buttons down the side of the Empire map (js/ui/empire_map.js).
+  // Job 57: a red dot when something inside can be claimed right now. Each dot asks the same question as that menu's
+  // Claim buttons (js/logic/meta.js: claimable), so it shows exactly when a Claim button does and goes when it's claimed.
   const MENU = [
-    { id: 'tasks', label: 'Tasks', icon: 'GOL-01' },
+    { id: 'tasks', label: 'Tasks', icon: 'GOL-01', dot: () => g().meta.claimable().tasks > 0 },
     { id: 'festival', label: 'Festival', icon: 'GOL-03' },
-    { id: 'achievements', label: 'Awards', icon: 'GOL-02' },
-    { id: 'rivals', label: 'Rivals', icon: 'GOL-05' },
+    { id: 'achievements', label: 'Awards', icon: 'GOL-02', dot: () => g().meta.claimable().achievements > 0 },
+    { id: 'rivals', label: 'Rivals', icon: 'GOL-05', dot: () => g().meta.claimable().rivals > 0 },
     { id: 'prestige', label: 'Prestige', icon: 'GOL-04', locked: () => g().progress.level() < g().meta.prestigeUnlockLevel() },
   ];
   PE.MapMenu = [{ id: 'calendar', label: 'Daily', icon: 'RWD-04', dot: () => g().calendar.canClaim() }, ...MENU];
@@ -27,7 +29,7 @@
       const tk = game.meta.tasks();
       const row = (kind, t) => {
         const done = game.meta.taskProgress(t);
-        const finished = done >= t.target;
+        const finished = game.meta.taskReady(t);   // job 57: the same question the red dot asks
         return `<div class="item"><div class="grow"><b>${esc(t.text)}</b><small>${fmt(Math.min(done, t.target))} / ${fmt(t.target)}</small>${bar(done / t.target)}</div>
           ${t.claimed ? '<span class="tag go">Done</span>' : finished ? `<button class="btn small go" data-act="claim:${kind}:${t.id}">Claim</button>` : ''}</div>`;
       };
@@ -53,12 +55,13 @@
       const list = game.meta.achievementList();
       const got = list.filter((a) => a.claimed).length;
       const groups = [...new Set(list.map((a) => a.group))];
+      const ready = game.meta.achievementsReady().map((a) => a.id);   // job 57: the same question the red dot asks
       return `<p>${got} of ${list.length} claimed</p>` + groups.map((grp) => {
         const tiers = list.filter((a) => a.group === grp);
         const next = tiers.find((a) => !a.claimed) || tiers[tiers.length - 1];
         return `<div class="item"><div class="grow"><b>${esc(next.name)}</b> ${tiers.map((a) => `<span class="dot ${a.claimed ? 'on' : ''}"></span>`).join('')}
           <small>Tier ${next.tier}: ${fmt(Math.min(next.progress, next.target))} / ${fmt(next.target)}</small>${bar(next.progress / next.target)}</div>
-          ${next.claimed ? '<span class="tag go">All done</span>' : next.done ? `<button class="btn small go" data-act="claim:${next.id}">Claim</button>` : ''}</div>`;
+          ${next.claimed ? '<span class="tag go">All done</span>' : ready.includes(next.id) ? `<button class="btn small go" data-act="claim:${next.id}">Claim</button>` : ''}</div>`;
       }).join('');
     },
     actions: { claim(id) { paid(g().meta.claimAchievement(id)); } },
@@ -70,9 +73,9 @@
       const list = g().meta.rivalList();
       return `<p class="muted">Twelve rival CEOs. Beat each one by reaching their milestone. Their buildings stand at the edges of the Empire map.</p>` + list.map((r) => `<div class="item" ${r.beaten ? `data-act="story:${r.id}"` : ''}>${PE.Dom.portrait(r.id, r.name)}
         <div class="grow">${PE.Plates.name('RIVAL', esc(r.name))}<small>${esc(r.text)}</small><small>${fmt(Math.min(r.progress, r.target))} / ${fmt(r.target)}</small>${bar(r.progress / r.target)}</div>
-        ${r.beaten ? '<span class="tag go">Beaten</span>' : r.done ? `<button class="btn small go" data-act="beat:${r.id}">Claim</button>` : ''}</div>`).join('');
+        ${r.beaten ? '<span class="tag go">Beaten</span>' : g().meta.rivalReady(r) ? `<button class="btn small go" data-act="beat:${r.id}">Claim</button>` : ''}</div>`).join('');
     },
-    actions: { beat(id) { paid(g().meta.beatRival(id)); }, story(id) { PE.Story.show(id, true); } },
+    actions: { beat(id) { paid(g().meta.beatRival(id)); }, story(id) { PE.Story.show(id); } },
   };
 
   PE.Panels.festival = {
@@ -83,11 +86,13 @@
       const f = game.meta.festivalNow();
       const s = game.meta.festivalState();
       // The first look during each festival: the helpers tell you about it.
-      if (f.active && game.state.settings.helpers && game.state.ui.festivalTalk !== f.theme) {
-        game.state.ui.festivalTalk = f.theme;
+      // Job 57: this list is the "Festival progression" menu (festivalTiers), so the scene belongs to that menu and goes
+      // when it's left. It only counts as told once it's been read or skipped: left half-way, it plays again next look.
+      const here = 'festivalTiers';
+      if (f.active && game.state.settings.helpers && game.state.ui.festivalTalk !== f.theme && !PE.Dom.ownedModals().some((m) => m.owner === here)) {
         const ev = PE.Data.events.find((x) => x.name === f.theme);
         const scenes = PE.Data.scenes.festivals;
-        PE.Talk.play({ title: f.theme, cls: 'story', lines: (ev && scenes[ev.id]) || scenes.default });
+        PE.Talk.play({ title: f.theme, cls: 'story', lines: (ev && scenes[ev.id]) || scenes.default, owner: here, onDone: () => { game.state.ui.festivalTalk = f.theme; PE.App.saveGame(); } });
       }
       if (!f.active) return `<p class="center"><b>${esc(f.theme)} is next.</b></p><p class="center muted">It starts in ${duration((f.endsMs - game.now()) / 1000)}. You have ${Money.format(game.state.currencies.festivalTickets)} Festival Tickets.</p>`;
       const n = game.B.meta.festival.tiers;

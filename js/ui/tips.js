@@ -36,6 +36,9 @@
       const top = app.router.current();
       if (!top || top.name === 'title' || !PE.AgeGate.answered() || app.g.tutorial.active()) return true;
       if (PE.Dom.panelRoute || PE.Dom.modalNow) return true;
+      // Job 57: one big moment at a time. A tip steps aside for anything showing or about to show.
+      const big = PE.Moments.showing();
+      if ((big && big !== 'tip') || PE.Moments.waitingHere()) return true;
       return !$('hud') || $('hud').hidden;
     },
     // Called often (every half second, and when the top bar redraws).
@@ -54,12 +57,14 @@
       if (Tips.now && Tips.now !== want) { Tips.markSeen(Tips.now); Tips.hide(); return; }
       if (Tips.now) { if (Date.now() >= Tips.hideAt) { Tips.markSeen(Tips.now); Tips.hide(); } else Tips.place(); return; }
       if (Tips.fading || Tips.seen().includes(want)) return;
+      if (!PE.Moments.hintGapOk()) return;   // job 57: at least 20 seconds after the last hint or tip
       Tips.show(want);
       if (one && !Tips.onceSeen().includes(one.text)) Tips.onceSeen().push(one.text);
     },
     show(text) {
       const el = $('tipbox');
       Tips.now = text;
+      PE.Moments.hintShown();
       Tips.hideAt = Date.now() + SHOW_MS;
       el.innerHTML = `<img class="tip-face" src="${PE.HelperArt.url(FACE)}" alt="" draggable="false" onerror="this.style.visibility='hidden'"><p class="tip-text">${PE.Dom.esc(text)}</p><button class="tip-x" data-act="close" aria-label="Close tip">×</button>`;
       el.classList.remove('out');
@@ -78,6 +83,7 @@
     },
     hide(now) {
       const el = $('tipbox');
+      if (Tips.now && PE.Moments) PE.Moments.hintShown();
       Tips.now = null;
       if (now || PE.App.calm()) { el.hidden = true; el.innerHTML = ''; Tips.fading = false; return; }
       Tips.fading = true;

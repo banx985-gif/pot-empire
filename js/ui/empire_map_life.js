@@ -53,6 +53,7 @@
   }
 
   proto.setUpLife = function setUpLife() {
+    this.lifeStale = false;
     this.life = { movers: [], walkers: [], puffs: [], glows: [], flyers: [], props: [], helpers: new Map(), rivals: new Map(), gift: null, giftCheck: 0, loaded: [], t: 0 };
     this.calmNow = this.calm();
     this.makeLifeTextures();
@@ -976,19 +977,5 @@
   proto.rivalPagePoint = function rivalPagePoint(id) { const v = this.life.rivals.get(id); return this.worldToPage(v.spot.x, v.spot.y - 50); };
 
   // ---- The story scene for a beaten rival: short, and one tap skips it --------------------------------------------------
-  const Story = {
-    has: (rivalId) => !!PE.Data.rivalStory[rivalId],
-    // asked: the player tapped the rival in the list, so it plays even with helper jokes switched off (job 52).
-    show(rivalId, asked) {
-      const chapter = PE.Data.rivalStory[rivalId];
-      if (!chapter || (!asked && !PE.App.state.settings.helpers)) return;
-      const rival = PE.Data.rivals.find((r) => r.id === rivalId);
-      PE.App.g.map.markStorySeen(rivalId);
-      // A rival makes a move: anyone on the map reacts as the chapter starts.
-      const m = PE.App.game.scene.getScene('empire');
-      if (m && m.ready && m.life && m.life.helperLife) m.life.helperLife.react('rival');
-      PE.Talk.play({ title: chapter.title, cls: 'story', lines: chapter.lines, rivalId, rivalName: rival.name });
-    },
-  };
-  PE.Story = Story;
+  // (Job 57: PE.Story now lives in js/ui/moments.js, with the line for big moments.)
 })(globalThis.PE = globalThis.PE || {});
