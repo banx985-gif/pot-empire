@@ -19,11 +19,15 @@
   }
   PE.EventHub = {
     DAYS, status,
+    // Job 58: the Event buttons wear the weekly event's own icon (data/event_hub.js), never the Festival's tent.
+    iconId() { return (g().eventHub.weekly().look || {}).icon || 'RWD-05'; },
+    // Job 58: anything to claim on the Event Hub: an event prize, or a season pass reward (that one had no dot).
+    toClaim() { return g().eventHub.anyToClaim() || (g().season ? g().season.claimable() > 0 : false); },
     // The map's Event button (above the festival banner).
     button() {
       const st = status();
-      const claim = g().eventHub.anyToClaim();
-      return `<button class="map-hub ${st.on ? 'on' : ''}" data-act="eventHub">${icon('GOL-03', 30)}<span>${PE.Words.html('WRD-EVENT-WEEKLY', 'Event', '<b>Event</b>', 'hub-word')}<small>${esc(st.text)}</small></span>${claim ? icon('STA-03', 16, 'side-alert') : ''}</button>`;
+      const claim = PE.EventHub.toClaim();
+      return `<button class="map-hub ${st.on ? 'on' : ''}" data-act="eventHub">${icon(PE.EventHub.iconId(), 30)}<span>${PE.Words.html('WRD-EVENT-WEEKLY', 'Event', '<b>Event</b>', 'hub-word')}<small>${esc(st.text)}</small></span>${claim ? icon('STA-03', 16, 'side-alert') : ''}</button>`;
     },
     // A Haze or Leafy tip the first time the button shows (job 21's tip box).
     tipOnce() {
@@ -89,7 +93,7 @@
   };
 
   // ---- The secret test switch: ?eventday on the web address, or the tester panel ---------------------------------------
-  if (typeof location !== 'undefined' && /[?&]eventday\b/.test(location.search)) {
+  if (typeof location !== 'undefined' && /[?&]eventday\b/.test(location.search) && !(PE.Data.release && PE.Data.release.mode === 'live')) {
     const on = () => { if (PE.App && PE.App.g) PE.App.g.eventHub.setForce(true); else setTimeout(on, 300); };
     on();
   }

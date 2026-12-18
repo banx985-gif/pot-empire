@@ -95,12 +95,14 @@
         return { state, migratedFrom: env.saveVersion < version ? env.saveVersion : null };
       } catch (e) {
         keepDamagedCopy(raw);
-        return { problem: `${slot}: ${e.message}` };
+        // Job 58: the file itself is whole (its checksum is right): it's this build that can't open it.
+        return { problem: `${slot}: ${e.message}`, cantOpen: true };
       }
     }
 
     function load() {
       const problems = [];
+      let cantOpen = false;
       takeOwnership();
       for (const slot of ['temp', 'main', 'backup']) {
         const res = tryLoad(slot);
@@ -115,6 +117,19 @@
           return { state: res.state, source: slot, recovered: problems.length > 0, migratedFrom: res.migratedFrom, problems };
         }
         if (res.problem) problems.push(res.problem);
+        if (res.cantOpen) cantOpen = true;
+      }
+      // Job 58 (red team): a save that is whole but that this build can't open (an upgrade step, the sanity check or the
+      // trial run failed) is the player's real game, hit by a fault in this build. It used to count as "damaged": a new
+      // game started and its first two saves wrote over the real save and its backup. Now it is treated like a save from
+      // a newer build: nothing is saved, every copy stays exactly where it is, and a build that can open it will.
+      // (The player can still choose Settings, Start a new game or Restore a backup.)
+      if (cantOpen) {
+        blocked = true;
+        return {
+          state: schema.createNewState(clock.nowUtc(), balanceVersion), source: 'cant-open',
+          recovered: false, lostSave: false, cantOpen: true, migratedFrom: null, problems,
+        };
       }
       return {
         state: schema.createNewState(clock.nowUtc(), balanceVersion), source: 'new',

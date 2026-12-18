@@ -32,6 +32,7 @@
     create() {
       this.g = PE.App.g;
       this.ready = false;
+      this.crateSig = null;    // job 58: a room opened again is the same object; without this the loading dock stayed empty
       this.cameras.main.setBackgroundColor('#2a2438');
       this.bays = [];
       this.crates = [];

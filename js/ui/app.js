@@ -62,6 +62,7 @@
     let notice = null;
     if (loaded.problems && loaded.problems.length) PE.Log.error('load', loaded.problems.join('; '));
     if (loaded.source === 'too-new') notice = 'This phone has a save from a newer build. Close the game fully and reopen it to update. Nothing is being saved until then.';
+    else if (loaded.source === 'cant-open') notice = 'Your saved game is safe, but this version of the game couldn\'t open it. Nothing is being saved until the game is updated.';
     else if (loaded.recovered) notice = 'Your latest save was damaged, so an earlier copy was restored.';
     else if (loaded.lostSave) notice = 'Your save was damaged and could not be restored, so this is a new game. The damaged copy has been kept.';
 
@@ -201,7 +202,7 @@
     });
     window.addEventListener('popstate', () => {
       guard = false;
-      if (PE.Dom.modalNow) { syncGuard(); return; }   // a pop-up must be answered with its own buttons
+      if (PE.Dom.modalNow) { PE.Dom.backModal(); syncGuard(); return; }   // job 58: Back presses the pop-up's own "no" or "close" button; the screen behind stays
       router.back();
       syncGuard();
     });
@@ -357,16 +358,18 @@
     });
   }
 
+  let booted = false;
   function showFatal(message) {
     const box = document.getElementById('fatal');
     if (!box) return;
+    if (booted && PE.Data.release && PE.Data.release.mode === 'live') return;   // job 58: PE.Log has it for the problem report
     box.hidden = false;
     box.textContent = 'Something went wrong:\n' + message;
   }
   window.addEventListener('error', (e) => showFatal(e.message || 'unknown error'));
   window.addEventListener('unhandledrejection', (e) => showFatal(String(e.reason)));
 
-  try { start(); } catch (e) { showFatal(e.message); throw e; }
+  try { start(); booted = true; } catch (e) { showFatal(e.message); throw e; }
 
   // Service worker: makes the installed game work offline. Only over http(s), so opening
   // index.html straight from a file on the PC keeps working.

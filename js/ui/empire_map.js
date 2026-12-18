@@ -79,6 +79,7 @@
     }
 
     create() {
+      this.peeking = false;    // job 58: tap a building then leave, and the map never opened a building again
       this.layout = this.g.map.layout(this.district);
       this.def = this.g.map.districts().find((d) => d.id === this.district);
       this.views = new Map();
@@ -844,7 +845,7 @@
       const hub = PE.EventHub ? PE.EventHub.button() : '';
       if (PE.EventHub && !PE.App.g.tutorial.active()) PE.EventHub.tipOnce();
       // Job 27: the Event button's stand-in in the side column, only shown while the map has no clear place for it.
-      const hubSide = PE.EventHub ? `<button class="map-side-btn hub-side ${PE.EventHub.status().on ? 'on' : ''}" data-act="eventHub" aria-label="Event"><span>${PE.Dom.icon('GOL-03', 28)}</span><small>Event</small>${g.eventHub.anyToClaim() ? PE.Dom.icon('STA-03', 16, 'side-alert') : ''}</button>` : '';
+      const hubSide = PE.EventHub ? `<button class="map-side-btn hub-side ${PE.EventHub.status().on ? 'on' : ''}" data-act="eventHub" aria-label="Event"><span>${PE.Dom.icon(PE.EventHub.iconId(), 28)}</span><small>Event</small>${PE.EventHub.toClaim() ? PE.Dom.icon('STA-03', 16, 'side-alert') : ''}</button>` : '';
       return `${hub}${banner}<div class="map-side${PE.MapBar.open ? ' open' : ''}">${hubSide}${side}${fold}</div>
         <button class="btn map-switch" data-act="districts">${PE.Dom.icon('NAV-01', 26)}${PE.Words.html(PE.Words.districtId(here.name), here.name, PE.Dom.esc(here.name), 'switch-word')}${PE.Dom.icon('SYS-03', 14, 'down')}${waiting ? PE.Dom.icon('STA-03', 20) : ''}</button>
         <button class="btn plain map-list" data-act="mapList">${PE.Dom.icon('SYS-05', 22)}List</button>`;

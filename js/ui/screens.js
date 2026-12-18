@@ -57,7 +57,7 @@
           if (PE.Opener) PE.Opener.firstLaunch(go); else go();
         }, { size: 26 });
 
-      this.add.text(midX, L.bottom - 22 * L.u, `Build ${PE.BUILD.startsWith('__') ? 'dev' : PE.BUILD}  ·  Fictional game for adults`, {
+      this.add.text(midX, L.bottom - 22 * L.u, `${PE.Data.release && PE.Data.release.mode === 'live' ? '' : `Build ${PE.BUILD.startsWith('__') ? 'dev' : PE.BUILD}  ·  `}Fictional game for adults`, {
         fontFamily: FONT, fontSize: L.font(12), color: '#b9a8d6',
       }).setOrigin(0.5);
 

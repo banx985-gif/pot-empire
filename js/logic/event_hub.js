@@ -28,9 +28,11 @@
       if (!state.eventHub) state.eventHub = { levels: {}, week: null, stars: 0, weekBest: {}, wins: {}, milestones: {}, paidDay: null, paid: { day: {}, week: {} }, force: false, seen: false };
       const E = state.eventHub;
       const wk = weekKey(g.now());
-      if (E.week !== wk) Object.assign(E, { week: wk, stars: 0, weekBest: {}, wins: {}, milestones: {}, paid: { day: {}, week: {} }, paidDay: null });
+      // Job 58: only ever forwards. A phone moved to a time zone where it's still last week (or yesterday) keeps this
+      // week's stars, prizes and paid season pass; it used to wipe them, and going back and forth gave fresh prizes.
+      if (E.week !== wk && !(E.week && wk < E.week)) Object.assign(E, { week: wk, stars: 0, weekBest: {}, wins: {}, milestones: {}, paid: { day: {}, week: {} }, paidDay: null });
       const today = dateKey(g.now());
-      if (E.paidDay !== today) { E.paidDay = today; E.paid.day = {}; }
+      if (E.paidDay !== today && !(E.paidDay && today < E.paidDay)) { E.paidDay = today; E.paid.day = {}; }
       return E;
     }
     const eventDay = () => { const d = state.settings.eventDay; return Number.isInteger(d) && d >= 0 && d <= 6 ? d : D().defaultDay; };
@@ -39,7 +41,7 @@
     function timing(ev, ms = g.now()) {
       const W = ev.when || {};
       if (W.weekly) {
-        if (s().force) return { on: true, startsMs: midnight(ms), endsMs: nextMidnight(ms), forced: true };
+        if (s().force && !(PE.Data && PE.Data.release && PE.Data.release.mode === 'live')) return { on: true, startsMs: midnight(ms), endsMs: nextMidnight(ms), forced: true };
         const today = new Date(ms).getDay();
         const wait = (eventDay() - today + 7) % 7;
         if (wait === 0) return { on: true, startsMs: midnight(ms), endsMs: nextMidnight(ms) };

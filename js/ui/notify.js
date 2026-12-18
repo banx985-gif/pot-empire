@@ -47,6 +47,21 @@
     sessionMs: 0,
     wake,
     booked: [],   // what's booked now (the tests read this)
+    // Job 58: the ones that have already gone off today (kept on the phone, so closing the game doesn't forget them).
+    SHOWN_KEY: 'potEmpire.notify.shown',
+    shown() {
+      try { const v = JSON.parse(window.localStorage.getItem(Notify.SHOWN_KEY) || 'null'); if (v && v.day === new Date().toDateString()) return v; } catch (e) { /* no storage */ }
+      return { day: new Date().toDateString(), n: 0, last: 0 };
+    },
+    noteShown() {
+      const now = Date.now();
+      const gone = Notify.booked.filter((b) => b.at <= now && new Date(b.at).toDateString() === new Date(now).toDateString());
+      if (!gone.length) return;
+      const v = Notify.shown();
+      v.n += gone.length;
+      v.last = Math.max(v.last, ...gone.map((b) => b.at));
+      try { window.localStorage.setItem(Notify.SHOWN_KEY, JSON.stringify(v)); } catch (e) { /* no storage */ }
+    },
     timers: [],
     // When each kind will next be ready, in phone time (ms), or null. Game time can run ahead of the phone's clock
     // (the tester panel's time jump), so it's measured from now.
@@ -57,7 +72,8 @@
       const out = {};
       let ripe = Infinity, tank = Infinity, order = Infinity;
       g.grow.eachStation((fid, si, st) => {
-        for (const p of st.pots) if (p && p.readyMs > gnow) ripe = Math.min(ripe, p.readyMs);
+        const byItself = st.auto.harvest && g.grow.hasStationFeature(st, 'autoHarvest');   // job 58: nothing for the player to do
+        if (!byItself) for (const p of st.pots) if (p && p.readyMs > gnow) ripe = Math.min(ripe, p.readyMs);
         if (st.pots.some(Boolean)) { const full = g.grow.tankFullAt(fid, si); if (full > gnow) tank = Math.min(tank, full); }
       });
       for (const r of g.facilities.rows) {
@@ -86,11 +102,13 @@
       const list = KINDS.filter((k) => on(k.key) && when[k.id] && when[k.id] - real < AHEAD_MS).map((k) => ({ ...k, at: wake(when[k.id]) }));
       list.sort((a, b) => a.at - b.at);
       const out = [];
+      const shown = Notify.shown();
       for (const n of list) {
         const prev = out[out.length - 1];
         if (prev && n.at - prev.at < MIN_GAP_MS) n.at = wake(prev.at + MIN_GAP_MS);
+        if (!prev && shown.last && n.at - shown.last < MIN_GAP_MS) n.at = wake(shown.last + MIN_GAP_MS);
         const day = new Date(n.at).toDateString();
-        if (out.filter((o) => new Date(o.at).toDateString() === day).length >= MAX_A_DAY) continue;
+        if (out.filter((o) => new Date(o.at).toDateString() === day).length + (day === shown.day ? shown.n : 0) >= MAX_A_DAY) continue;
         if (n.at - real < AHEAD_MS) out.push(n);
       }
       return out.sort((a, b) => a.at - b.at);
@@ -98,6 +116,7 @@
     // Going into the background: book them. Coming back: cancel them.
     away(isAway) {
       if (!PE.App || !PE.App.g) return;
+      Notify.noteShown();
       Notify.cancel();
       if (isAway && Notify.allowed) Notify.book(Notify.plan());
     },

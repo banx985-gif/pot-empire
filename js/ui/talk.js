@@ -84,10 +84,11 @@
           title: opts.title,
           cls: `talk-scene ${opts.cls || ''}`,
           owner: opts.owner,
+          noGems: true,
           // The pop-up may wait behind another one: the line starts the moment it's the one showing (job 57).
           onShow: (card) => { if (card) runLine(card, line, people); },
           html: `${stageHtml(people, line.who, opts)}<div class="talk-bubble-line">${PE.Plates.name(line.who, esc(name))}<p class="talk-line">${esc(line.text)}</p></div>`,
-          buttons: last ? [{ label: 'Done', style: 'go', onTap: opts.onDone }] : [{ label: 'Skip', style: 'plain', onTap: opts.onDone }, { label: 'Next', style: 'go', onTap: () => step(i + 1) }],
+          buttons: last ? [{ label: 'Done', style: 'go', back: true, onTap: opts.onDone }] : [{ label: 'Skip', style: 'plain', onTap: opts.onDone }, { label: 'Next', style: 'go', onTap: () => step(i + 1) }],
         });
       };
       step(0);

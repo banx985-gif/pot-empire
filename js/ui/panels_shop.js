@@ -43,6 +43,9 @@
       const p = g().purchases.product(productId);
       if (!Store.paymentsOn()) { toast('Purchases are switched off in this build'); return; }
       if (!g().purchases.canBuy(productId)) { toast('You already have this'); return; }
+      // Job 58: the card below is the TEST shop. A live build never shows it (it would hand things out for free):
+      // until the real store is connected, a live build says so and gives nothing.
+      if (!Store.pretendOn()) { toast('The shop isn\'t connected in this build yet'); return; }
       PE.Dom.modal({
         title: 'Pretend purchase',
         cls: 'pretend',
@@ -62,6 +65,7 @@
     },
     restore() {
       if (!Store.paymentsOn()) { toast('Purchases are switched off in this build'); return; }
+      if (!Store.pretendOn()) { toast('The shop isn\'t connected in this build yet'); return; }   // job 58: test receipts never count in a live build
       const r = g().purchases.restore(Store.receipts());
       PE.App.saveGame();
       Store.result('Restore purchases', r.restored ? `<p>${r.restored} purchase${r.restored > 1 ? 's' : ''} restored.</p>` : '<p>Everything you own is already here.</p><p class="muted">Gem packs are used up when bought, so they aren\'t restored.</p>');
@@ -83,6 +87,8 @@
       };
       if (game.ads.noAds()) { pay(); return; }
       if (!Store.adsOn()) { toast('Ads are switched off in this build'); nothing('off'); return; }
+      // Job 58: the countdown card below is the TEST ad. A live build never pays a reward for it.
+      if (!Store.pretendOn()) { toast('Ads aren\'t connected in this build yet'); nothing('off'); return; }
       let left = PE.Data.shop.pretendAdSeconds;
       const card = () => `<div class="pretend-ad"><b>PRETEND AD</b><p>A real ad would play here.</p><p class="big">${left}</p></div>`;
       PE.Dom.modal({ title: 'Optional ad', html: card(), cls: 'adcard', noGems: true, buttons: [{ label: 'Close (no reward)', style: 'plain', onTap: () => { clearInterval(timer); nothing('closed'); } }] });

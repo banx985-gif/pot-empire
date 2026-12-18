@@ -15,6 +15,7 @@
   const buyBtn = (id, label) => {
     const P = g().purchases, pay = Store().paymentsOn();
     if (P.owns(id)) return '<span class="tag go">Owned</span>';
+    if (id === 'season_pass' && g().season.paid()) return '<span class="tag go">Yours this week</span>';   // job 58: not twice a week
     return `<button class="btn small ${pay ? 'buy' : 'cant'}" data-act="buy:${id}" ${pay ? '' : 'aria-disabled="true"'}>${esc(label || aud(id))}</button>`;
   };
   const product = (id, extra = '') => {
@@ -32,6 +33,8 @@
     const cur = icon(it.currency === 'rainbowGems' ? 'CUR-02' : 'CUR-06', 18);
     return `<div class="item"><div class="grow"><b>${esc(it.name)}</b></div>${owned ? '<span class="tag go">Owned</span>' : `<button class="btn small ${game.canAfford(it.currency, it.cost) ? 'buy' : 'cant'}" data-act="item:${it.id}">${cur} ${it.cost}</button>`}</div>`;
   };
+  // Job 58: a plain end date at the buy button.
+  function seasonEnds() { const ms = g().season.endsMs(); return ms ? `Ends ${new Date(ms - 1000).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })} at midnight.` : ''; }
   function offersTab() {
     const game = g(), O = game.offers;
     const out = [];
@@ -39,7 +42,7 @@
     if (O.starterOpen()) out.push(product('starter_offer', `<small class="offer-timer">Ends in ${duration(O.starterLeftMs() / 1000)}</small>`).replace('class="item shop-row"', 'class="item shop-row best"'));
     if (!game.purchases.owns('double_cash')) out.push(product('double_cash'));
     out.push(piggyCard());
-    out.push(product('season_pass', `<small>${game.season.paid() ? 'Yours this week: claim on the Event Hub.' : `This week's stars so far: ${game.season.stars()}.`}</small>`));
+    out.push(product('season_pass', `<small>${game.season.paid() ? 'Yours this week: claim on the Event Hub.' : `This week's stars so far: ${game.season.stars()}.`} ${seasonEnds()}</small>`));
     if (!game.purchases.owns('event_pack')) out.push(product('event_pack'));
     if (!game.purchases.owns('starter_bundle')) out.push(product('starter_bundle'));
     out.push(product('no_ads'));
@@ -137,7 +140,7 @@
     actions: {
       ...old.actions,
       tab(id) { PE.App.router.replace('shop', { tab: id }); },
-      deal(id) { const r = g().deals.buy(id); if (r.ok) toast(r.text); else if (r.why === 'gems') PE.Dom.noGems(); else toast(r.why === 'cash' ? 'Not enough cash yet' : 'Already bought today'); PE.App.saveGame(); },
+      deal(id) { const r = g().deals.buy(id); if (r.ok) toast(r.text); else if (r.why === 'gems') PE.Dom.noGems(); else toast(r.why === 'cash' ? 'Not enough cash yet' : r.why === 'cap' ? 'That\'s as much as it can stack right now' : 'Already bought today'); PE.App.saveGame(); },
       finishJobs() { const r = g().gemSinks.finishJobs(); if (r.ok) toast('Every machine batch is done'); else if (r.why === 'gems') PE.Dom.noGems(); PE.App.saveGame(); },
       freeGift() { const r = g().offers.claimFreeGift(); if (r.ok) { toast(`Free gift: ${r.text}`); PE.Sound.play('gift'); } PE.App.saveGame(); },
       item(id) {
@@ -183,7 +186,7 @@
     render() { return `${piggyCard()}<p class="muted">The gems inside are only yours once you smash it. It keeps filling up to ${g().piggy.cap()}.</p>`; },
     actions: { buy: (id) => Store().buy(id) },
   };
-  if (PE.MapMenu) PE.MapMenu.push({ id: 'piggy', label: 'Piggy', icon: 'PIGGY-01', iconFull: 'PIGGY-02', dot: () => g().piggy.full() });
+  if (PE.MapMenu) PE.MapMenu.push({ id: 'piggy', label: 'Piggy', icon: 'PIGGY-01', iconFull: 'PIGGY-02', dot: () => g().piggy.full() && Store().paymentsOn() });
 
   // ---- Pop-up offers --------------------------------------------------------------------------------------------------------
   const POPUP = {

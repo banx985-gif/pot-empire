@@ -523,6 +523,7 @@ globalThis.PE.Data.balance = {
       harvestsSpread: 6,
       harvestMult: 1.5,
       tokens: 3,
+      refillHours: 2,         // job 58: a finished or cancelled order's seat stays empty this long (it used to refill at once)
     },
   },
 

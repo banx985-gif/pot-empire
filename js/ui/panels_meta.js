@@ -14,7 +14,7 @@
   // Claim buttons (js/logic/meta.js: claimable), so it shows exactly when a Claim button does and goes when it's claimed.
   const MENU = [
     { id: 'tasks', label: 'Tasks', icon: 'GOL-01', dot: () => g().meta.claimable().tasks > 0 },
-    { id: 'festival', label: 'Festival', icon: 'GOL-03' },
+    { id: 'festival', label: 'Festival', icon: 'GOL-03', dot: () => g().meta.claimable().festival > 0 },
     { id: 'achievements', label: 'Awards', icon: 'GOL-02', dot: () => g().meta.claimable().achievements > 0 },
     { id: 'rivals', label: 'Rivals', icon: 'GOL-05', dot: () => g().meta.claimable().rivals > 0 },
     { id: 'prestige', label: 'Prestige', icon: 'GOL-04', locked: () => g().progress.level() < g().meta.prestigeUnlockLevel() },
@@ -167,7 +167,9 @@
         <small>${o.kind === 'sku' ? (o.accepted ? `Reserved ${money(Math.floor(o.reserved))} of stock` : 'Reserves stock when accepted') : `${o.done}/${o.units}`} · ${left} left${o.accepted ? ` · pays ${money(game.meta.vipReward(o))}` : ''}</small></div>
         ${ready ? `<button class="btn small go" data-act="vipClaim:${o.id}">Claim</button>` : o.accepted ? `<button class="btn small plain" data-act="vipCancel:${o.id}">Cancel</button>` : `<button class="btn small buy" data-act="vipTake:${o.id}">Accept</button>`}</div>`;
     }).join('');
-    return `<h4>VIP orders</h4><p class="muted">Optional. Cancelling or running out of time gives back anything you reserved.</p>${rows}`;
+    const nextMs = game.meta.vipNextMs();
+    const next = nextMs ? `<p class="muted">A new VIP order arrives in ${duration(Math.max(1, (nextMs - now) / 1000))}.</p>` : '';
+    return `<h4>VIP orders</h4><p class="muted">Optional. Cancelling or running out of time gives back anything you reserved.</p>${rows}${next}`;
   };
   Object.assign(PE.Panels.contracts.actions, {
     vipTake(id) { const r = g().meta.acceptVip(id); if (!r.ok) toast(r.why === 'stock' ? 'Not enough of that stock yet' : 'Not available'); PE.App.saveGame(); },

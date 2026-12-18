@@ -276,7 +276,7 @@
       addStock(offer.sku, -q.amount);
       const now = g.now();
       route.vehicle = vehicleId;
-      route.job = { offer, amount: q.amount, reward: q.reward, startMs: now, endMs: now + q.seconds * 1000, txId: `deliver:${fid}:${routeIndex}:${now}` };
+      route.job = { offer, amount: q.amount, reward: q.reward, startMs: now, endMs: now + q.seconds * 1000, txId: `deliver:${fid}:${routeIndex}:${now}`, credit: stock().contractCredit || 0 };
       stock().contractCredit = 0;
       state.depot.offers = state.depot.offers.filter((o) => o.id !== offerId);
       ensureOffers();
@@ -287,7 +287,21 @@
     function cancelRoute(fid, i) {
       const route = slots(fid)[i];
       if (!route || !route.job || g.now() >= route.job.endMs) return false;
-      addStock(route.job.offer.sku, route.job.amount);
+      const job = route.job;
+      addStock(job.offer.sku, job.amount);
+      // Job 58: the same order goes back on the board, in place of the newest one, and the payout build-up it used
+      // comes back too. (Send then Cancel used to be a free new order every time.)
+      stock().contractCredit = Math.max(stock().contractCredit || 0, job.credit || 0);
+      ensureOffers();
+      const d = state.depot;
+      if (String(job.offer.id).startsWith(`${d.day}-`) && !d.offers.some((o) => o.id === job.offer.id)) {
+        const seedOf = (o) => Number(String(o.id).split('-')[1]) || 0;
+        d.offers.push(job.offer);
+        while (d.offers.length > E().offerCount) {
+          const newest = d.offers.reduce((a, b) => (seedOf(b) > seedOf(a) ? b : a));
+          d.offers = d.offers.filter((o) => o !== newest);
+        }
+      }
       route.job = null;
       g.emit('changed');
       return true;

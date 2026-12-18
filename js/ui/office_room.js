@@ -19,6 +19,7 @@
     create() {
       this.g = PE.App.g;
       this.ready = false;
+      this.emptyShelf = null;  // job 58: the old label belonged to the last visit
       this.lab = this.g.facilities.row(this.fid).mode === 'Research';
       this.L = PE.UI.layout(this);
       this.taps = [];          // { kind, id, x, y, w, h }: what can be tapped (the tests read this too)

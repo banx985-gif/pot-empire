@@ -192,6 +192,18 @@
       this.modalQueue = this.modalQueue.filter((m) => !gone(m));
       if (gone(this.modalNow)) { this.modalNow = null; this.nextModal(); }
     },
+    // Job 58: the phone's own Back button on a pop-up. It presses the button marked back, or the quiet "no" button
+    // (Cancel, Not now, Close), or a button that only closes. A pop-up with none of those must be answered: Back does nothing.
+    backModal() {
+      const m = this.modalNow;
+      if (!m) return false;
+      let i = m.buttons.findIndex((b) => b.back);
+      if (i < 0) i = m.buttons.findIndex((b) => b.style === 'plain');
+      if (i < 0) i = m.buttons.findIndex((b) => !b.onTap);
+      if (i < 0) return false;
+      this.runModal(String(i));
+      return true;
+    },
     runModal(act) {
       const m = this.modalNow;
       if (!m || act === '__backdrop') return;

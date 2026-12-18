@@ -75,7 +75,10 @@
       window.addEventListener('pointerdown', skip, true);
       // Job 39: the room tone (the fan and the lights' hum), very quiet, only while a grow room is showing.
       PE.Sound.setGrowRoom(true);
-      this.events.on('wake', () => PE.Sound.setGrowRoom(true));
+      const onWake = () => PE.Sound.setGrowRoom(true);
+      this.events.on('wake', onWake);
+      // Job 58: what the room remembered from the last visit is cleared (close-up, tap timer, faded benches, counts).
+      this.closeSi = null; this.tapWait = null; this.fadeK = null; this.seenRipe = 0; this.seenWilted = 0;
       // Job 47: the see-through benches (applyFade), just around the drawing of each frame.
       const fadeOn = () => this.applyFade(true), fadeOff = () => this.applyFade(false);
       this.game.events.on('prerender', fadeOn);
@@ -84,6 +87,8 @@
         this.game.events.off('prerender', fadeOn);
         this.game.events.off('postrender', fadeOff);
         PE.Sound.setGrowRoom(false);
+        this.events.off('wake', onWake);
+        this.events.off('sleep', onSleep);
         window.removeEventListener('pointerdown', skip, true);
         this.unsub();
         this.stationViews.forEach((v) => { v.gone = true; });
@@ -91,7 +96,8 @@
         this.tidyAway();
         for (const k of this.textures.getTextureKeys()) if (k.startsWith('buds-')) this.textures.remove(k);
       });
-      this.events.on('sleep', () => { PE.EdgeArrows.clear(); PE.Sound.setGrowRoom(false); this.tidyAway(); });
+      const onSleep = () => { PE.EdgeArrows.clear(); PE.Sound.setGrowRoom(false); this.tidyAway(); };
+      this.events.on('sleep', onSleep);
       // Job 57: closing or going to sleep, the room takes its own pop-ups with it: the seed pop-up, a seed or tool in the
       // hand, and the stash jar. (It used to leave this to the top bar's refresh, which is off on the title screen.)
       this.tidyAway = () => {

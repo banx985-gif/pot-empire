@@ -19,7 +19,7 @@
     ['Expand', 'The Empire tab buys new places: more grow rooms, shops, a factory, research, deliveries and HQ.'],
     ['Collect', 'Managers, relics, stickers, vehicles, products, packaging and decorations each help in their own way. Duplicates turn into Collection Tokens.'],
     ['Prestige', 'Optional. Restart one district\'s equipment for Empire Shares that raise every harvest forever.'],
-    ['Breaks are fine', 'Nothing dies, no streaks are lost, and there\'s no energy to wait for.'],
+    ['Breaks are fine', 'Nothing dies and there\'s no energy to wait for. Miss one day and the daily calendar keeps your place; miss more and it just starts counting again.'],
     ['Shops', 'Tap a shelf, then drag a product onto it. Customers walk in and buy by themselves, even while you\'re away.'],
     ['Factory', 'Tap a machine to start a batch. When it\'s done the product pops out: tap it to collect. Each recipe card shows what it needs.'],
     ['Depot', 'Drag a crate onto a van to send a delivery. Tap a van to see when it\'s back.'],
@@ -59,8 +59,8 @@
         <div class="row-btns"><button class="btn small buy" data-act="backup">Make a backup</button><button class="btn small plain" data-act="restoreBox">Restore a backup</button></div>
         <div id="save-box"></div>
         <button class="btn wide plain" data-act="newGame">Start a new game</button>
-        <h4>Test shop</h4>
-        ${toggle('pretendShop', 'Pretend payments and ads', 'For testing only: no real money, no real ads')}
+        ${PE.Store && PE.Store.live() ? '' : `<h4>Test shop</h4>
+        ${toggle('pretendShop', 'Pretend payments and ads', 'For testing only: no real money, no real ads')}`}
         <h4>${PE.Dom.icon('SYS-02', 20)} How to play</h4>
         <button class="btn wide go" data-act="replayGuide">${PE.Dom.icon('SYS-02', 22)}Replay tutorial</button>
         <button class="btn wide plain" data-act="watchIntro">Watch intro video</button>
@@ -98,10 +98,11 @@
         PE.App.goToRoom('F01');
       },
       backup() {
+        if (PE.Tester && PE.Tester.fastOn()) { PE.Dom.toast('Switch Fast time off first'); return; }   // job 58
         const text = PE.App.saves.exportText(PE.App.state);
         PE.App.router.go('saveBackup', { text });
       },
-      restoreBox() { PE.App.router.go('saveRestore', {}); },
+      restoreBox() { if (PE.Tester && PE.Tester.fastOn()) { PE.Dom.toast('Switch Fast time off first'); return; } PE.App.router.go('saveRestore', {}); },
       // Job 41: wipe this game and start again (the opener and the guide play again). Asked twice, with a backup offered.
       newGame() {
         PE.Dom.modal({
@@ -135,6 +136,9 @@
   PE.Panels.saveBackup = {
     title: 'Save backup',
     render({ text }) {
+      // Job 58: opened without its text (a screen redrawn after a fold or a restart of the page): make the backup now,
+      // never show an empty or broken box.
+      if (typeof text !== 'string' || !text) text = PE.App.saves.exportText(PE.App.state);
       return `<p>Copy this text, or download it as a file, and keep it safe. It includes everything in your game.</p>
         <textarea id="backup-text" class="savetext" readonly>${esc(text)}</textarea>
         <div class="row-btns"><button class="btn small go" data-act="copy">Copy</button><button class="btn small buy" data-act="download">Download file</button></div>`;

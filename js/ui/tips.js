@@ -52,7 +52,7 @@
       // Only on the screen it's about (the Event button's tip on the map); elsewhere the usual line.
       const here = app.router.current().name;
       const one = Tips.extra.find((t) => t.where === here && (!Tips.onceSeen().includes(t.text) || Tips.now === t.text));
-      const want = one ? one.text : PE.Goals.current(app.g);
+      const want = one ? one.text : PE.Goals.current(app.g, here);
       // Done what it said: away it goes.
       if (Tips.now && Tips.now !== want) { Tips.markSeen(Tips.now); Tips.hide(); return; }
       if (Tips.now) { if (Date.now() >= Tips.hideAt) { Tips.markSeen(Tips.now); Tips.hide(); } else Tips.place(); return; }

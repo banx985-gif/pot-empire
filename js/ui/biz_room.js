@@ -45,6 +45,9 @@
       this.row = this.g.facilities.row(this.fid);
       this.retail = this.row.mode === 'Retail';
       this.knocking = false;   // a restarted room is the same object: start each time with no knock-through going
+      this.ghostSig = null;    // job 58: or the "+" buy spot stayed invisible on a second visit
+      this.ghostAt = null;
+      this.boughtAt = 0;
       this.size = this.g.facilities.roomSize(this.fid);
       this.open = this.g.facilities.roomSpots(this.fid, this.size);
       this.room = PE.Layout.roomAt(PE.Data, this.fid, this.size, PE.RoomSpots.local());
@@ -715,6 +718,9 @@
       // The shelf or machine picture stands from 255 above its spot to 175 below (drawFurniture), its name just under it.
       const near = (i) => { const c = this.spot(i); return Math.abs(pt.x - c.x) < 230 && pt.y > c.y - 260 && pt.y < c.y + 230; };
       if (this.ghostAt !== null && this.ghostAt !== undefined && near(this.ghostAt)) {
+        // Job 58: a quick double tap buys one, not two.
+        if (Date.now() - (this.boughtAt || 0) < 600) return;
+        this.boughtAt = Date.now();
         const r = this.g.facilities.buyStation(this.fid);
         if (!r.ok) { PE.Dom.toast(r.why === 'cash' ? 'Not enough cash yet' : 'This one opens as the place grows'); this.g.emit('lockedTap', {}); } else PE.App.saveGame();
         return;

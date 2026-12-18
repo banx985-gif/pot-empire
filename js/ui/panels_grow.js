@@ -183,12 +183,13 @@
         title: 'Welcome back!',
         titleHtml: PE.Words.html('WRD-WELCOME-BACK', 'Welcome back!', '', 'modal-word') || undefined,
         cls: 'welcome',
-        html: `${talker}<p>You were away for <b>${duration(r.awaySeconds)}</b>.${r.capped ? ` Automation is capped at ${duration(game.offline.capSeconds())}.` : ''}</p>
+        html: `${talker}<p>You were away for <b>${duration(r.awaySeconds)}</b>.${r.capped ? ` Automation is capped at ${duration(r.capSeconds || game.offline.capSeconds())}.` : ''}</p>
           <p class="bigcash">${money(r.cash)}</p>
           <ul class="plain"><li>${PE.Money.format(r.harvests)} harvests sold${grades ? `: ${grades}` : ''}</li><li>+${PE.Money.format(r.xp)} XP</li>${extras}</ul>`,
         buttons: [{
           label: 'Collect',
           style: 'go',
+          back: true,
           onTap: () => { game.offline.claim(); PE.App.saveGame(); },
         }].concat(PE.Store && PE.Store.adsOn() && game.ads.canOffer('doubleOfflineClaim') ? [{
           icon: game.ads.noAds() ? 'RWD-04' : 'STA-05',

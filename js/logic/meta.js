@@ -92,7 +92,11 @@
       rollTasks();
       const tk = m().tasks;
       const inbox = m().inbox.length;
-      return { tasks: tk.daily.filter(taskReady).length + tk.weekly.filter(taskReady).length + inbox, achievements: achievementsReady().length, rivals: rivalList().filter(rivalReady).length };
+      // Job 58: festival tiers reached and not claimed yet (the Festival button had no dot at all).
+      const fest = m().festival || {};
+      let festival = 0;
+      if (fest.active) for (let t = 1; t <= T().festival.tiers; t++) if (!(fest.claimed || {})[t] && fest.points >= tierNeed(t)) festival += 1;
+      return { festival, tasks: tk.daily.filter(taskReady).length + tk.weekly.filter(taskReady).length + inbox, achievements: achievementsReady().length, rivals: rivalList().filter(rivalReady).length };
     }
 
     // ---- Prize wheel: one free spin a day -----------------------------------------------------------------
@@ -181,7 +185,9 @@
     function festivalReward(tier) {
       const t = T().festival;
       const bonus = 1 + g.effects.get('festivalReward', {});
-      const out = { festivalTickets: Math.round(t.ticketsPerTier * tier * bonus), cashHarvests: Math.round(t.cashHarvestsPerTier * bonus) };
+      // Job 58: the bought event pass says "+25% Festival Tickets": tickets only, never cash.
+      const pass = g.effects.get('festivalPassTickets', {});
+      const out = { festivalTickets: Math.round(t.ticketsPerTier * tier * (bonus + pass)), cashHarvests: Math.round(t.cashHarvestsPerTier * bonus) };
       if (tier % 5 === 0) out.title = `${festivalNow(g.now()).theme} Tier ${tier}`;
       return out;
     }
@@ -351,8 +357,15 @@
         v.history.push({ id: o.id, name: o.name, result: 'expired', atUtc: g.nowUtc() });
       }
       v.offers = v.offers.filter((x) => now <= x.expiresMs);
-      while (v.offers.length < T().vip.maxOffers) { v.seed += 1; v.offers.push(makeVipOffer(v.seed)); }
+      // Job 58: a finished or cancelled order leaves its seat empty for a while. It used to be filled at once, so
+      // "accept, claim, accept, claim" paid cash and tokens for ever, and "accept, cancel" was a free new order.
+      v.waits = (v.waits || []).filter((t) => t > now);
+      while (v.offers.length + v.waits.length < T().vip.maxOffers) { v.seed += 1; v.offers.push(makeVipOffer(v.seed)); }
       if (v.history.length > 30) v.history.splice(0, v.history.length - 30);
+    }
+    function vipSeatWaits() {
+      const v = m().vip;
+      (v.waits = v.waits || []).push(g.now() + (T().vip.refillHours || 0) * 3600000);
     }
     function vipReward(o) {
       const V = T().vip;
@@ -385,6 +398,7 @@
         g.earn('collectionTokens', T().vip.tokens, 'vip');
         count('vipDone', 1);
         v.history.push({ id, name: o.name, result: 'paid', cash: String(cash), atUtc: g.nowUtc() });
+        vipSeatWaits();
         ensureVip();
         g.emit('changed');
       });
@@ -398,6 +412,7 @@
       if (o.reserved) g.stock.addStock(o.sku, o.reserved);
       v.offers = v.offers.filter((x) => x.id !== id);
       v.history.push({ id, name: o.name, result: 'cancelled', atUtc: g.nowUtc() });
+      vipSeatWaits();
       ensureVip();
       g.emit('changed');
       return true;
@@ -490,6 +505,8 @@
       prestige,
       prestigeUnlockLevel: () => T().prestige.unlockLevel,
       vipOffers() { ensureVip(); return m().vip.offers; },
+      // When the next empty seat gets a new order (0 = no seat is waiting).
+      vipNextMs() { ensureVip(); const w = m().vip.waits || []; return w.length ? Math.min(...w) : 0; },
       vipDone,
       vipReward,
       acceptVip,

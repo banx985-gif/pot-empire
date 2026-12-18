@@ -177,7 +177,7 @@
         const items = C().relics.filter((r) => r.set === set);
         html += `<h4>${esc(set)} set</h4><p class="muted">Three equipped: +${items[0].setBonus.effectKey === 'qualityScore' ? items[0].setBonus.magnitude : percent(items[0].setBonus.magnitude)} ${esc(items[0].setBonus.text)}</p>`;
         html += items.map((r) => {
-          const chips = game.facilities.districts.map((d) => `<button class="chip ${where[r.id] === d.id ? 'on' : ''}" data-act="eq:${d.id}:${r.id}">${esc(d.id)}</button>`).join('');
+          const chips = game.facilities.districts.map((d) => `<button class="chip ${where[r.id] === d.id ? 'on' : ''}" data-act="eq:${d.id}:${r.id}">${esc(d.name || d.id)}</button>`).join('');
           return itemRow(r, `<div class="chips">${chips}</div>`);
         }).join('');
       }

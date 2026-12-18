@@ -135,7 +135,10 @@
       from = Math.max(from, upTo);
       state.fieldsAwayTo = now;
       if (now - from < B.offline.minAwaySeconds * 1000) return;
-      const cap = g.offline.capSeconds() * 1000;
+      // Job 58: bought extra hours away count out here too (peeked, not used up: the indoor sums use them).
+      const over = (now - from) / 1000 - g.offline.capSeconds();
+      const extra = g.gemSinks && over > 0 ? Math.min(g.gemSinks.offlineExtraHours(), Math.ceil(over / 3600)) : 0;
+      const cap = (g.offline.capSeconds() + extra * 3600) * 1000;
       const limit = from + cap;
       for (const [id, f] of Object.entries(all())) {
         if (!row(id)) continue;

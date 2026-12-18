@@ -129,6 +129,7 @@
     reportText: () => reportText(),
     // A tap on the build number in Settings.
     tapVersion() {
+      if (PE.Store && PE.Store.live()) return;   // job 58: no tester panel (fast time, test switches) in a live build
       const now = Date.now();
       taps = now - lastTap > 2500 ? 1 : taps + 1;
       lastTap = now;
@@ -163,7 +164,7 @@
         ${toggle('flip:reducedMotion', 'Reduced motion', 'Fewer moving effects', S().reducedMotion)}
         ${toggle('fast', `Fast time (${FAST_FACTOR}x growth)`, 'For testing only. Nothing is saved while it\'s on, and switching it off goes back to your save.', Fast.on)}
         <h4>Room spots</h4>
-        ${toggle('spots', 'Move spots', 'In a room, drag a numbered spot to move it. Only on this phone, until Cowork adds them.', PE.RoomSpots.editing)}
+        ${toggle('spots', 'Move spots', 'In a room, drag a numbered spot to move it. Only on this phone, until they are added to the game.', PE.RoomSpots.editing)}
         <button class="btn wide" data-act="copySpots">Copy spots</button>
         <button class="btn wide" data-act="resetSpots">Put this room's spots back</button>
         <h4>Art</h4>

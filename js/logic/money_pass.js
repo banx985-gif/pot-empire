@@ -30,6 +30,12 @@
     };
     const P = () => B.moneyPass;
     const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    // Job 58: today by the phone's own date, but never an earlier day than one already seen. (Game time itself never
+    // goes back, but the DATE could: switching the phone to a time zone where it's still yesterday handed out the
+    // free gift and the daily deals a second time.)
+    const dayNum = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
+    function today() { const m = M(); const n = dayNum(g.now()); if (!(m.dayHigh >= n)) m.dayHigh = n; return m.dayHigh; }
+    const todayKey = () => { const d = new Date(today() * DAY); return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`; };
     const owns = (id) => state.purchases.some((x) => x.productId === id);
     const doubleCash = () => owns('double_cash');
 
@@ -44,7 +50,14 @@
       baseTick();
       catchingUp = false;
     };
-    const BOOSTED = new Set(['harvest', 'autoHarvest', 'retail', 'delivery']);
+    // Job 58: the same for the time-away sums run straight at start-up (js/ui/app.js calls settle outside a tick), where a
+    // boost still running used to double the deliveries that finished while the game was closed.
+    if (g.offline && g.offline.settle) {
+      const baseSettle = g.offline.settle;
+      g.offline.settle = function settle() { const was = catchingUp; catchingUp = true; try { return baseSettle.apply(this, arguments); } finally { catchingUp = was; } };
+    }
+    // Job 58: field harvests too ("Doubles cash from harvests and shop sales").
+    const BOOSTED = new Set(['harvest', 'autoHarvest', 'retail', 'delivery', 'field']);
     const baseEarn = g.earn;
     g.earn = function earn(cur, amount, why) {
       if (cur === 'cash' && BOOSTED.has(why) && g.boost.active() && !catchingUp) {
@@ -60,8 +73,9 @@
       const now = g.now();
       const from = Math.max(now, b.untilMs);
       if (b.untilMs <= now) b.startMs = now;
-      // Never past the cap from now.
-      b.untilMs = Math.min(from + ms, now + capMs());
+      // Never past the cap from now. Job 58: and never shorter than it already is (a bought day-long boost used to be
+      // cut down to the one-hour cap by the next small boost).
+      b.untilMs = Math.max(b.untilMs, Math.min(from + ms, now + capMs()));
       g.emit('boost', { untilMs: b.untilMs });
       g.emit('changed');
       return b.untilMs;
@@ -77,12 +91,16 @@
       gemCost: () => P().boost.gemsPer30,
       // Boost for gems: 30 minutes (up to the cap).
       buyWithGems() {
-        if (g.boost.roomMs() < MIN) return { ok: false, why: 'cap' };
+        // Job 58: only when the whole 30 minutes fits under the cap (it used to take all 25 gems for one minute).
+        if (g.boost.roomMs() < 30 * MIN) return { ok: false, why: 'cap' };
         if (!g.spend('rainbowGems', P().boost.gemsPer30, 'boost')) return { ok: false, why: 'gems' };
         addBoost(30 * MIN);
         return { ok: true, text: `Income x${P().boost.mult} until ${new Date(M().boost.untilMs).toLocaleTimeString()}` };
       },
       add: addBoost,
+      // Job 58: something paid for or earned as a prize (a daily deal, a season pass step): every minute it names is
+      // added, even past the cap, so the words on the button are always true.
+      addFull(ms) { const b = M().boost; const now = g.now(); if (b.untilMs <= now) b.startMs = now; b.untilMs = Math.max(now, b.untilMs) + ms; g.emit('boost', { untilMs: b.untilMs }); g.emit('changed'); return b.untilMs; },
       // A purchase's boost (the starter offer's day): runs from now for that long, past the cap, never shortening one.
       addUncapped(ms) { const b = M().boost; const now = g.now(); if (b.untilMs <= now) b.startMs = now; b.untilMs = Math.max(b.untilMs, now + ms); g.emit('changed'); },
       isCatchingUp: () => catchingUp,
@@ -131,9 +149,13 @@
         return { ok: true, text: `+${P().offlineExtra.hours} hours on your next time away` };
       },
       // From a purchase or a deal (not the gem item): past the gem item's limit, up to twice it.
-      giveOfflineHours(h) { M().offlineExtraHours = Math.min(P().offlineExtra.maxHours * 2, M().offlineExtraHours + h); },
-      // Used up by the next offline settle (js/logic/offline.js asks for it).
-      takeOfflineHours() { const h = M().offlineExtraHours; M().offlineExtraHours = 0; return h; },
+      // Job 58: bought with real money (noLimit): never less than was paid for.
+      giveOfflineHours(h, noLimit) { M().offlineExtraHours = noLimit ? M().offlineExtraHours + h : Math.min(P().offlineExtra.maxHours * 2, M().offlineExtraHours + h); },
+      offlineHoursRoom: () => Math.max(0, P().offlineExtra.maxHours * 2 - M().offlineExtraHours),
+      // Used by the next time away that is longer than the usual limit (js/logic/offline.js asks for what it needs).
+      // Job 58: only the hours that time away really needs are used; the rest wait. (Any break of a minute used to
+      // use them all up for nothing.)
+      takeOfflineHours(need) { const h = Math.min(M().offlineExtraHours, need === undefined ? Infinity : Math.max(0, need)); M().offlineExtraHours -= h; return h; },
       // Instant sell: one tray of crop stock (up to traySize harvests' worth) straight to cash.
       trayValue() {
         const crop = state.stock ? state.stock.crop : 0;
@@ -203,7 +225,7 @@
         const st = g.offers.starterState();
         if (st === 'ready' || (st === 'open' && !M().popups.starterSeenSession)) return 'starter';
         const p = M().popups;
-        if (p.pending === 'milestone' && p.milestoneDay !== dayOf(g.now())) return 'milestone';
+        if (p.pending === 'milestone' && p.milestoneDay !== todayKey()) return 'milestone';
         if (g.piggy.full() && p.piggySeen !== M().piggy.smashed) return 'piggy';
         return null;
       },
@@ -212,17 +234,17 @@
         p.shownThisSession = true;
         p.shown.push(g.now());
         if (kind === 'starter') { g.offers.showStarter(); p.starterSeenSession = p.session; }
-        if (kind === 'milestone') { p.milestoneDay = dayOf(g.now()); p.pending = null; }
+        if (kind === 'milestone') { p.milestoneDay = todayKey(); p.pending = null; }
         if (kind === 'piggy') p.piggySeen = M().piggy.smashed;
         g.emit('changed');
       },
       // A milestone reached (a level-up every 5 levels, a new district): the after-milestone pack may pop up, once a day.
       milestone() { M().popups.pending = 'milestone'; M().popups.milestones += 1; },
       // The shop's free daily gift: once a day (the phone's date), no streak, nothing lost for missing a day.
-      freeGiftReady: () => M().freeGift.day !== dayOf(g.now()),
+      freeGiftReady: () => M().freeGift.day !== todayKey(),
       claimFreeGift() {
         if (!g.offers.freeGiftReady()) return { ok: false, why: 'today' };
-        const day = dayOf(g.now());
+        const day = todayKey();
         let text = '';
         g.once(`freeGift:${day}`, () => {
           M().freeGift.day = day;
@@ -275,7 +297,7 @@
     function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     g.deals = {
       today() {
-        const day = dayOf(g.now());
+        const day = todayKey();
         const pool = P().deals.pool;
         const picked = [];
         let n = 0;
@@ -293,6 +315,8 @@
         const d = g.deals.today().find((x) => x.id === id);
         if (!d) return { ok: false, why: 'notToday' };
         if (d.bought) return { ok: false, why: 'bought' };
+        // Job 58: extra hours away that wouldn't fit under their limit aren't sold (it used to take the gems for nothing).
+        if (d.grants.offlineHours && g.gemSinks.offlineHoursRoom() < d.grants.offlineHours) return { ok: false, why: 'cap' };
         if (!g.spend(d.currency, d.price, 'deal')) return { ok: false, why: d.currency === 'cash' ? 'cash' : 'gems' };
         M().deals.bought[id] = true;
         const text = grant(d.grants, 'deal');
@@ -309,12 +333,12 @@
       if (gr.cashHarvests) { const c = Math.max(10, Math.round((state.meta.typicalHarvest || 10) * gr.cashHarvests)); g.earn('cash', c, why); text.push(`$${Money.format(c)}`); }
       if (gr.collectionTokens) { g.earn('collectionTokens', gr.collectionTokens, why); text.push(`${gr.collectionTokens} Collection Tokens`); }
       if (gr.festivalTickets) { g.earn('festivalTickets', gr.festivalTickets, why); text.push(`${gr.festivalTickets} Festival Tickets`); }
-      if (gr.boostMinutes) { addBoost(gr.boostMinutes * MIN); text.push(`${gr.boostMinutes} min income boost`); }
+      if (gr.boostMinutes) { g.boost.addFull(gr.boostMinutes * MIN); text.push(`${gr.boostMinutes} min income boost`); }
       if (gr.offlineHours) { g.gemSinks.giveOfflineHours(gr.offlineHours); text.push(`+${gr.offlineHours} h offline`); }
       if (gr.title && !state.player.titles.includes(gr.title)) { state.player.titles.push(gr.title); text.push(`Title: ${gr.title}`); }
       return text.join(', ');
     }
-    g.moneyPass = { grant, state: M, dayOf };
+    g.moneyPass = { grant, state: M, dayOf, todayKey };
 
     // ---- Season pass: the weekly Event Hub stars as two tracks ----------------------------------------------------
     const SP = () => P().season;
@@ -345,6 +369,10 @@
       },
       // Bought (season_pass receipt): every paid step already reached is there to claim straight away.
       unlockPaid() { seasonState().paid = true; g.emit('changed'); },
+      // Job 58: when this week's pass ends (the next Monday, at midnight by the phone's own date).
+      endsMs() { const [y, mo, d] = String(week() || '').split('-').map(Number); return y ? new Date(y, mo - 1, d + 7).getTime() : 0; },
+      // Was this moment in the week the pass is for? (restoring a pass bought earlier this week)
+      inThisWeek: (ms) => !!g.eventHub && g.eventHub.weekKey(ms) === week(),
       claimable: () => SP().steps.reduce((n, st, i) => n + (g.season.canClaim(i, 'free') ? 1 : 0) + (g.season.canClaim(i, 'paid') ? 1 : 0), 0),
     };
 

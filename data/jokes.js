@@ -57,7 +57,7 @@ globalThis.PE.Data.jokes = [
   { id: 'J062', helper: 'LEAFY', event: 'idleReturn', face: 'LEAFY-27', face2: 'LEAFY-18', text: "While you were away: nothing died. Plants here never die. That's company policy." },
   { id: 'J063', helper: 'HAZE', event: 'idleReturn', face: 'HAZE-21', face2: 'HAZE-06', text: "You closed the app. It went dark. Very peaceful. Then you opened it. Also nice.", fourthWall: true },
   { id: 'J064', helper: 'LEAFY', event: 'idleReturn', face: 'LEAFY-22', face2: 'LEAFY-16', text: "Welcome back. I'd ask where you went, but I live inside a phone, so I don't really have a frame of reference.", fourthWall: true },
-  { id: 'J065', helper: 'BUDZ', event: 'idleReturn', face: 'BUDZ-47', face2: 'BUDZ-03', text: "No daily streak to lose here. Come and go like the breeze, friend." },
+  { id: 'J065', helper: 'BUDZ', event: 'idleReturn', face: 'BUDZ-47', face2: 'BUDZ-03', text: "Nothing wilts for good around here. Come and go like the breeze, friend." },
 
   // ---- Every 10th rank ----
   { id: 'J070', helper: 'BUDZ', event: 'rank', face: 'BUDZ-53', face2: 'BUDZ-20', text: "Another ten ranks! Do a little dance! I'll wait. I can't see you, so I'll assume you did.", fourthWall: true },

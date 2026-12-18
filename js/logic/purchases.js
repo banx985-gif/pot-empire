@@ -40,10 +40,11 @@
       // Job 38: the money pass.
       if (full && grants.festivalTickets) { g.earn('festivalTickets', grants.festivalTickets, why); text.push(`${grants.festivalTickets} Festival Tickets`); }
       if (full && grants.boostHours && g.boost) { g.boost.addUncapped(grants.boostHours * 3600000); text.push(`${grants.boostHours === 24 ? '1 day' : grants.boostHours + ' hour'} income boost`); }
-      if (full && grants.offlineHours && g.gemSinks) { g.gemSinks.giveOfflineHours(grants.offlineHours); text.push(`+${grants.offlineHours} hours on your next time away`); }
+      if (full && grants.offlineHours && g.gemSinks) { g.gemSinks.giveOfflineHours(grants.offlineHours, true); text.push(`+${grants.offlineHours} hours on your next time away`); }
       if (grants.entitlement === 'doubleCash') text.push('Double Cash: longer free boosts, forever');
       if (full && grants.piggy && g.piggy) text.push(`${g.piggy.smash()} Rainbow Gems from the piggy bank`);
-      if (full && grants.seasonPaid && g.season) { g.season.unlockPaid(); text.push('This week\'s season pass'); }
+      // (Job 58: also on a restore, which only lets through a pass bought this same week.)
+      if (grants.seasonPaid && g.season) { g.season.unlockPaid(); text.push('This week\'s season pass'); }
       return text.join(', ');
     }
 
@@ -60,7 +61,9 @@
       if (!verify(receipt)) return { ok: false, why: 'invalid' };
       const p = product(receipt.productId);
       if (!p) return { ok: false, why: 'unknown' };
-      if (restoring && p.kind === 'consumable') return { ok: false, why: 'consumable' };
+      // Job 58: this week's season pass comes back on a restore (it's paid for until the week ends); nothing else used up does.
+      const thisWeeksPass = !!(p.grants.seasonPaid && g.season && g.season.inThisWeek(receipt.purchasedAtMs));
+      if (restoring && p.kind === 'consumable' && !thisWeeksPass) return { ok: false, why: 'consumable' };
       const passUntilMs = p.kind === 'pass' ? receipt.purchasedAtMs + p.passDays * 86400000 : 0;
       if (restoring && p.kind === 'pass' && passUntilMs <= g.now()) return { ok: false, why: 'expired' };
       let text = '';
@@ -81,7 +84,8 @@
       priceAud: (id) => B.shopAud[product(id).priceKey],
       owns,
       // Can this be bought right now? (one-time things only once, a pass not while it's running)
-      canBuy: (id) => !!product(id) && !owns(id),
+      // Job 58: and this week's season pass not twice in one week (it used to take the money again for nothing).
+      canBuy: (id) => !!product(id) && !owns(id) && !(product(id).grants.seasonPaid && g.season && g.season.paid()),
       applyReceipt: (r) => applyReceipt(r, false),
       // Replays the store's receipt list. Returns how many came back.
       restore(receipts) {
@@ -104,6 +108,8 @@
         if (it.grants.offlineGems) return g.gemSinks.addOfflineHours();
         if (it.grants.instantSell) return g.gemSinks.instantSell();
         if (!it.repeat && state.shopOwned[id]) return { ok: false, why: 'owned' };
+        // Job 58: nothing is charged for a delivery speed-up with no delivery on the road.
+        if (it.grants.finishDelivery && !usable('deliverySpeedUp')) return { ok: false, why: 'nothing' };
         if (!g.spend(it.currency, it.cost, 'shop')) return { ok: false, why: it.currency === 'rainbowGems' ? 'gems' : 'tickets' };
         if (!it.repeat) state.shopOwned[id] = true;
         const text = give(it.grants, true, 'shop');
@@ -123,7 +129,8 @@
     };
 
     // The event pass: +25% Festival Tickets from tiers while it runs (cosmetic-side, non-essential).
-    g.effects.addProvider(() => (g.purchases.passActive() ? [{ key: 'festivalReward', value: 0.25, group: 'eventPass' }] : []));
+    // Job 58: its own key, so it adds tickets and nothing else (it used to raise the cash on every tier too).
+    g.effects.addProvider(() => (g.purchases.passActive() ? [{ key: 'festivalPassTickets', value: 0.25, group: 'eventPass' }] : []));
 
     // ---- Rewarded ads -------------------------------------------------------------------------------
     const L = () => B.rewardedAdLimitsPerDay;

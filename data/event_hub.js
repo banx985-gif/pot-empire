@@ -16,7 +16,7 @@ globalThis.PE.Data.eventHub = {
     {
       id: 'weekly', name: 'Weekly Event Day', when: { weekly: true }, game: 'budMatch', rewards: 'weekly',
       blurb: 'One day a week. Play Bud Match, earn stars, grab the weekly prizes.',
-      look: { icon: 'GOL-03', colour: '#ff4fa3' },
+      look: { icon: 'RWD-05', colour: '#ff4fa3' },   // job 58: the star, not the festival's tent (two tents sat side by side on the map)
     },
   ],
 

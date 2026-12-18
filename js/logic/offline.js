@@ -39,14 +39,16 @@
       if (awaySeconds < B.offline.minAwaySeconds) return null;
 
       // Job 38: extra hours bought for this one time away (never the permanent cap) are used up now.
-      const extraHours = g.gemSinks ? g.gemSinks.takeOfflineHours() : 0;
+      // Job 58: only when this time away is longer than the usual limit, and only the hours it needs (whole hours).
+      const over = awaySeconds - capSeconds();
+      const extraHours = g.gemSinks && over > 0 ? g.gemSinks.takeOfflineHours(Math.ceil(over / 3600)) : 0;
       const cap = capSeconds() + extraHours * 3600;
       const creditedSeconds = Math.min(awaySeconds, cap);
       const limit = from + creditedSeconds * 1000;
       const report = {
         txId: `offline:${from}:${now}`,
         fromMs: from, toMs: now,
-        awaySeconds, creditedSeconds, capped: awaySeconds > cap,
+        awaySeconds, creditedSeconds, capped: awaySeconds > cap, capSeconds: cap,
         cash: 0, xp: 0, harvests: 0, grades: [0, 0, 0, 0, 0], mastery: {},
         extras: [],
         thirsty: 0,
@@ -69,7 +71,7 @@
             if (!cycling) return;
             const next = nextReplantStrain(st, pi);
             if (!next || !g.grow.isStrainUnlocked(next)) return;
-            p = plantInto(fid, si, pi, next, from);
+            p = plantInto(fid, si, pi, next, from, true);
           }
           if (p.readyMs > now) return;           // still growing: its timestamp carries it on
           // Ripe and left too long: it stays in its pot, wilted, for you to come back to. It never dies.
@@ -86,6 +88,9 @@
           if (g.facilities) g.facilities.addLocalXp(fid, B.facilityEconomy.localXpPerHarvest);
           if (g.stock) g.stock.onHarvest(s, p.q, g.grow.saleValue(fid, si, p.s, p.q), g.grow.internals.contextFor(fid, si, p.s));
           if (g.meta) g.meta.onHarvest(s, p.q, true, fid, g.grow.saleValue(fid, si, p.s, p.q));
+          // Job 58: that was today's first harvest. (This was never noted while away, so a "first harvest of the day"
+          // bonus paid on every plant harvested while the game was closed.)
+          state.stats.lastHarvestDay = Math.floor(g.now() / 86400000);
 
           if (!cycling) { st.pots[pi] = null; return; }
 
@@ -112,7 +117,7 @@
           // Replant: partway through a cycle if the time ran out naturally, fresh if the cap cut it off.
           const next = nextReplantStrain(st, pi) || strainId;
           const replantAt = report.capped ? now : start + extra * cycle;
-          plantInto(fid, si, pi, next, Math.min(now, replantAt));
+          plantInto(fid, si, pi, next, Math.min(now, replantAt), true);
         });
       });
 
