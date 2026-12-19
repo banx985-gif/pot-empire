@@ -1,1 +1,1 @@
-(globalThis.PE=globalThis.PE||{}).Data=globalThis.PE.Data||{};globalThis.PE.Data.release={mode:"test",adUnits:{test:{rewarded:"ca-app-pub-3940256099942544/5224354917"},live:{rewarded:""}}};
+(globalThis.PE=globalThis.PE||{}).Data=globalThis.PE.Data||{};globalThis.PE.Data.release={mode:"test",adApp:{test:"ca-app-pub-3940256099942544~3347511713",live:""},adUnits:{test:{rewarded:"ca-app-pub-3940256099942544/5224354917"},live:{rewarded:""}}};
