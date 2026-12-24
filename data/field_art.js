@@ -1,1 +1,1 @@
-(globalThis.PE=globalThis.PE||{}).Data=globalThis.PE.Data||{};globalThis.PE.Data.fieldArt={};
+(globalThis.PE=globalThis.PE||{}).Data=globalThis.PE.Data||{};globalThis.PE.Data.fieldArt={"FIELD-MAP-1":{"url":"assets/map/FIELD-MAP-1.webp","w":640,"h":442},"FIELD-MAP-2":{"url":"assets/map/FIELD-MAP-2.webp","w":640,"h":398},"FIELD-MAP-3":{"url":"assets/map/FIELD-MAP-3.webp","w":640,"h":442},"FLD-BG":{"url":"assets/fields/FLD-BG.webp","w":2048,"h":2048}};
